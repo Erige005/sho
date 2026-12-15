@@ -16,7 +16,9 @@
 #include <QTest>
 #include <QTextBlock>
 #include <QTextCursor>
+#include <QAbstractTextDocumentLayout>
 #include <QTextDocument>
+#include <QTextLayout>
 
 class TestSho : public QObject {
     Q_OBJECT
@@ -34,6 +36,8 @@ private slots:
     void verticalEditorTyping();
     void selectAllDeleteUndo();
     void selectAllDeleteUndoInPane();
+    void renameThenDeleteUndo();
+    void headingLaidOutAfterUndo();
     void wordCount();
     void dailyProgress();
     void projectLifecycle();
@@ -248,6 +252,66 @@ void TestSho::selectAllDeleteUndoInPane()
     QTest::qWait(1600);
     pane.saveNow();
     QCOMPARE(p->readChapter(id), md);
+}
+
+void TestSho::renameThenDeleteUndo()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "W", "", &err);
+    QVERIFY(p);
+    const QString id = p->chaptersInOrder().first()->id;
+    p->writeChapter(id, "# Chương 1\n\nMua roi.\n");
+    EditorPane pane;
+    pane.resize(900, 600);
+    pane.setProject(p.get());
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+    pane.openChapter(id);
+    pane.renameChapter("oneshot");
+    QTest::qWait(300);
+    QCOMPARE(p->readChapter(id), QString("# oneshot\n\nMua roi.\n"));
+    auto *book = pane.findChild<BookEditor *>();
+    book->setFocus();
+    QTest::keyClick(book, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(book, Qt::Key_Backspace);
+    QTest::qWait(1600);
+    QTest::keyClick(book, Qt::Key_Z, Qt::ControlModifier);
+    QTest::qWait(1600);
+    pane.saveNow();
+    QCOMPARE(p->readChapter(id), QString("# oneshot\n\nMua roi.\n"));
+    // One more undo takes back the rename as a whole, never half of it.
+    QTest::keyClick(book, Qt::Key_Z, Qt::ControlModifier);
+    QTest::qWait(1600);
+    pane.saveNow();
+    QCOMPARE(p->readChapter(id), QString("# Chương 1\n\nMua roi.\n"));
+    QCOMPARE(p->find(id)->title, QString("Chương 1"));
+}
+
+void TestSho::headingLaidOutAfterUndo()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "W", "", &err);
+    const QString id = p->chaptersInOrder().first()->id;
+    p->writeChapter(id, "# One Shot\n\nThỉnh thoảng tôi vẫn hay tự hỏi.\n\n<br>\n");
+    EditorPane pane;
+    pane.resize(1000, 700);
+    pane.setProject(p.get());
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+    pane.openChapter(id);
+    auto *book = pane.findChild<BookEditor *>();
+    book->setFocus();
+    QTest::keyClick(book, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(book, Qt::Key_Backspace);
+    QTest::qWait(800);
+    QTest::keyClick(book, Qt::Key_Z, Qt::ControlModifier);
+    QTest::qWait(800);
+    const QTextBlock h = book->document()->begin();
+    QCOMPARE(h.text(), QString("One Shot"));
+    QVERIFY(h.layout() && h.layout()->lineCount() > 0);
+    QVERIFY(book->document()->documentLayout()->blockBoundingRect(h).height() > 0);
 }
 
 void TestSho::wordCount()

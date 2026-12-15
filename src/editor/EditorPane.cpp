@@ -29,7 +29,9 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QStackedLayout>
+#include <QAbstractTextDocumentLayout>
 #include <QTextBlock>
+#include <QTextLayout>
 #include <QTextDocument>
 #include <QToolButton>
 #include <QVariantAnimation>
@@ -164,6 +166,7 @@ EditorPane::EditorPane(QWidget *parent)
     });
 
     buildToolbar();
+
 
     m_toolbarHide.setSingleShot(true);
     m_toolbarHide.setInterval(900);

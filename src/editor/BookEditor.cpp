@@ -12,6 +12,7 @@
 #include <QPainter>
 #include <QScrollBar>
 #include <QTextBlock>
+#include <QTimer>
 
 BookEditor::BookEditor(QWidget *parent)
     : QTextEdit(parent)
@@ -42,6 +43,20 @@ void BookEditor::setManuscript(ManuscriptDoc *doc)
 {
     m_doc = doc;
     setDocument(doc->document());
+    // After an undo that restores whole blocks, Qt can leave the first
+    // restored block without a layout (0 lines), so the chapter heading is
+    // in the text but not on the page. Relayout what a large change touched.
+    connect(doc->document(), &QTextDocument::contentsChange, this, [this](int pos, int removed, int added) {
+        if (removed <= 1 && added <= 1)
+            return;
+        QTimer::singleShot(0, this, [this, pos, added] {
+            QTextDocument *d = document();
+            const int end = qMin(pos + added, d->characterCount() - 1);
+            const int from = d->findBlock(qMax(0, pos)).position();
+            d->markContentsDirty(from, qMax(1, end - from));
+            viewport()->update();
+        });
+    });
 }
 
 void BookEditor::setTextCursor(const QTextCursor &c)

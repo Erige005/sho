@@ -560,7 +560,9 @@ void MainWindow::devStep(const QString &step)
         QKeyEvent release(QEvent::KeyRelease, key, mods);
         QApplication::sendEvent(target, &press);
         QApplication::sendEvent(target, &release);
-    } else if (step == "save")
+    } else if (step.startsWith("rename"))
+        renameChapter(m_editor->chapterId(), arg);
+    else if (step == "save")
         m_editor->saveNow();
     else if (step == "state")
         qInfo("state focus=%d fullscreen=%d sidebar=%d", m_focus, isFullScreen(), m_sidebar->isVisible());
