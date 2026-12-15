@@ -24,6 +24,7 @@
 #include <QDesktopServices>
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QSettings>
@@ -104,11 +105,8 @@ MainWindow::MainWindow()
     m_capture = new CapturePopup(this);
     m_capture->hide();
 
-    auto *esc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
-    connect(esc, &QShortcut::activated, this, [this] {
-        if (m_focus)
-            setFocusMode(false);
-    });
+    // Esc must always get out of focus mode, whichever widget has the keyboard.
+    qApp->installEventFilter(this);
 
     connect(&Theme::instance(), &Theme::changed, this, [this] {
         QSettings().setValue("look/theme", int(Theme::instance().id()));
@@ -141,6 +139,21 @@ void MainWindow::showEvent(QShowEvent *e)
         Platform::setWindowColor(this, Theme::pal().bg, Theme::pal().dark);
         m_styled = true;
     }
+}
+
+bool MainWindow::eventFilter(QObject *obj, QEvent *e)
+{
+    if (m_focus && (e->type() == QEvent::ShortcutOverride || e->type() == QEvent::KeyPress)) {
+        auto *ke = static_cast<QKeyEvent *>(e);
+        if (ke->key() == Qt::Key_Escape && ke->modifiers() == Qt::NoModifier && !QApplication::activePopupWidget()
+            && !QApplication::activeModalWidget()) {
+            if (e->type() == QEvent::KeyPress)
+                setFocusMode(false);
+            e->accept();
+            return true;
+        }
+    }
+    return QMainWindow::eventFilter(obj, e);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -525,6 +538,18 @@ void MainWindow::devStep(const QString &step)
         m_editor->setBackground(arg.toInt());
     else if (step == "toolbar")
         m_editor->devShowToolbar();
+    else if (step == "focuson")
+        setFocusMode(true);
+    else if (step == "esc") {
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QKeyEvent release(QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+        QWidget *target = QApplication::focusWidget() ? QApplication::focusWidget() : this;
+        QApplication::sendEvent(target, &press);
+        QApplication::sendEvent(target, &release);
+    } else if (step == "leave")
+        emit m_editor->leaveFocusRequested();
+    else if (step == "state")
+        qInfo("state focus=%d fullscreen=%d sidebar=%d", m_focus, isFullScreen(), m_sidebar->isVisible());
     else if (step == "focusbar")
         m_editor->devShowFocusBar();
     else if (step == "atmosphere")

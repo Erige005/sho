@@ -110,6 +110,8 @@ private:
 
     QLabel *m_status = nullptr;
     QWidget *m_focusBar = nullptr;   // bottom-right controls, focus mode only
+    QTimer m_focusBarHide;
+    QPoint m_lastPointer;
     QLabel *m_empty = nullptr;
     QTimer m_sessionTimer;
     int m_sessionLeft = 0;   // seconds

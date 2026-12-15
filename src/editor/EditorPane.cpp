@@ -165,6 +165,14 @@ EditorPane::EditorPane(QWidget *parent)
     fb->addWidget(leave);
     m_focusBar->installEventFilter(this);
     m_focusBar->hide();
+    m_focusBarHide.setSingleShot(true);
+    m_focusBarHide.setInterval(2500);
+    connect(&m_focusBarHide, &QTimer::timeout, this, [this] {
+        if (!m_focusBar->underMouse())
+            m_focusBar->hide();
+        else
+            m_focusBarHide.start();
+    });
 
     m_empty = new QLabel(QStringLiteral("Choose a chapter on the left, or begin a new one."), this);
     m_empty->setProperty("role", "hint");
@@ -343,16 +351,14 @@ void EditorPane::pointerAt(const QPoint &p)
             m_toolbarHide.start();
     }
 
-    // In focus mode the controls appear only when looked for.
-    if (m_focus) {
-        const bool near = p.y() > height() - 70;
-        if (near) {
-            m_focusBar->show();
-            m_focusBar->raise();
-        } else if (!m_focusBar->underMouse()) {
-            m_focusBar->hide();
-        }
+    // In focus mode the controls come back whenever the mouse moves, the way
+    // a video player does, and leave again once writing resumes.
+    if (m_focus && (p - m_lastPointer).manhattanLength() > 6) {
+        m_focusBar->show();
+        m_focusBar->raise();
+        m_focusBarHide.start();
     }
+    m_lastPointer = p;
 }
 
 bool EditorPane::eventFilter(QObject *obj, QEvent *e)
@@ -374,10 +380,13 @@ bool EditorPane::eventFilter(QObject *obj, QEvent *e)
         break;
     case QEvent::KeyPress:
         // Typing puts the chrome away.
-        if ((obj == m_book || obj == m_vert) && m_toolbarShown) {
+        if (obj == m_book || obj == m_vert) {
             auto *ke = static_cast<QKeyEvent *>(e);
-            if (!(ke->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)))
-                showToolbar(false);
+            if (!(ke->modifiers() & (Qt::ControlModifier | Qt::MetaModifier))) {
+                if (m_toolbarShown)
+                    showToolbar(false);
+                m_focusBar->hide();
+            }
         }
         break;
     default:
@@ -429,7 +438,7 @@ void EditorPane::layoutOverlays()
     m_status->move(width() - m_status->width() - 14, height() - m_status->height() - 8);
     m_empty->setGeometry(rect());
     m_focusBar->adjustSize();
-    m_focusBar->move(width() - m_focusBar->width() - 14, height() - m_focusBar->height() - 10);
+    m_focusBar->move(width() - m_focusBar->width() - 24, height() - m_focusBar->height() - 24);
 }
 
 void EditorPane::resizeEvent(QResizeEvent *e)
