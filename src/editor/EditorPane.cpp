@@ -147,33 +147,6 @@ EditorPane::EditorPane(QWidget *parent)
     m_status->setProperty("role", "caps");
     m_status->setAttribute(Qt::WA_TransparentForMouseEvents);
 
-    // In full screen the menu bar slides over the top edge, so focus mode
-    // keeps its controls at the bottom instead.
-    m_focusBar = new QWidget(this);
-    m_focusBar->setObjectName("Status");
-    m_focusBar->setAttribute(Qt::WA_StyledBackground);
-    auto *fb = new QHBoxLayout(m_focusBar);
-    fb->setContentsMargins(6, 2, 6, 2);
-    fb->setSpacing(4);
-    auto *atmos = textButton(QStringLiteral("Atmosphere"), QStringLiteral("Sound, background, paper  ⌘⇧A"), m_focusBar);
-    connect(atmos, &QToolButton::clicked, this, [this, atmos] {
-        emit soundPanelRequested(atmos->mapToGlobal(QPoint(atmos->width(), -420)));
-    });
-    auto *leave = textButton(QStringLiteral("Leave focus"), QStringLiteral("Esc"), m_focusBar);
-    connect(leave, &QToolButton::clicked, this, &EditorPane::leaveFocusRequested);
-    fb->addWidget(atmos);
-    fb->addWidget(leave);
-    m_focusBar->installEventFilter(this);
-    m_focusBar->hide();
-    m_focusBarHide.setSingleShot(true);
-    m_focusBarHide.setInterval(2500);
-    connect(&m_focusBarHide, &QTimer::timeout, this, [this] {
-        if (!m_focusBar->underMouse())
-            m_focusBar->hide();
-        else
-            m_focusBarHide.start();
-    });
-
     m_empty = new QLabel(QStringLiteral("Choose a chapter on the left, or begin a new one."), this);
     m_empty->setProperty("role", "hint");
     m_empty->setAlignment(Qt::AlignCenter);
@@ -329,6 +302,7 @@ void EditorPane::showToolbar(bool show)
         return;
     m_toolbarShown = show;
     if (show) {
+        layoutOverlays();   // full screen may have come or gone since the last resize
         m_toolbar->show();
         m_toolbar->raise();
         syncToolbar();
@@ -341,8 +315,8 @@ void EditorPane::showToolbar(bool show)
 
 void EditorPane::pointerAt(const QPoint &p)
 {
-    const int zone = m_toolbar->height() + 12;
-    if (p.y() <= zone && m_pageHost->isVisible() && !m_focus) {
+    const int zone = m_toolbar->geometry().bottom() + 12;
+    if (p.y() <= zone && m_pageHost->isVisible()) {
         m_toolbarHide.stop();
         showToolbar(true);
     } else if (m_toolbarShown && !m_toolbar->underMouse() && !m_fontBox->view()->isVisible()
@@ -351,14 +325,9 @@ void EditorPane::pointerAt(const QPoint &p)
             m_toolbarHide.start();
     }
 
-    // In focus mode the controls come back whenever the mouse moves, the way
-    // a video player does, and leave again once writing resumes.
-    if (m_focus && (p - m_lastPointer).manhattanLength() > 6) {
-        m_focusBar->show();
-        m_focusBar->raise();
-        m_focusBarHide.start();
-    }
-    m_lastPointer = p;
+    // In focus mode the status line appears only when looked for.
+    if (m_focus)
+        m_status->setVisible(p.y() > height() - 48);
 }
 
 bool EditorPane::eventFilter(QObject *obj, QEvent *e)
@@ -382,11 +351,8 @@ bool EditorPane::eventFilter(QObject *obj, QEvent *e)
         // Typing puts the chrome away.
         if (obj == m_book || obj == m_vert) {
             auto *ke = static_cast<QKeyEvent *>(e);
-            if (!(ke->modifiers() & (Qt::ControlModifier | Qt::MetaModifier))) {
-                if (m_toolbarShown)
-                    showToolbar(false);
-                m_focusBar->hide();
-            }
+            if (!(ke->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)) && m_toolbarShown)
+                showToolbar(false);
         }
         break;
     default:
@@ -418,7 +384,9 @@ void EditorPane::syncToolbar()
 
 void EditorPane::layoutOverlays()
 {
-    const int inset = Platform::titleBarInset();
+    // In full screen the menu bar slides down over the top edge when the
+    // pointer goes there; keep the toolbar just below it.
+    const int inset = Platform::titleBarInset() + (window()->isFullScreen() ? Platform::fullScreenMenuInset() : 0);
     // Leave room for the window buttons when the pane touches the window's left edge.
     const bool atLeft = mapTo(window(), QPoint(0, 0)).x() < 40;
     m_toolbar->setGeometry(0, 0, width(), kToolbarHeight + inset);
@@ -437,8 +405,6 @@ void EditorPane::layoutOverlays()
     m_status->adjustSize();
     m_status->move(width() - m_status->width() - 14, height() - m_status->height() - 8);
     m_empty->setGeometry(rect());
-    m_focusBar->adjustSize();
-    m_focusBar->move(width() - m_focusBar->width() - 24, height() - m_focusBar->height() - 24);
 }
 
 void EditorPane::resizeEvent(QResizeEvent *e)
@@ -471,7 +437,6 @@ void EditorPane::setFocusMode(bool on)
     m_surface->setFocusDim(on && s.value("focus/dim", true).toBool());
     m_surface->setTypewriter(on && s.value("focus/typewriter", true).toBool());
     m_status->setVisible(!on);
-    m_focusBar->hide();
     if (on)
         showToolbar(false);
     focusEditor();

@@ -35,6 +35,13 @@ int Platform::titleBarInset()
     return 0;
 }
 
+int Platform::fullScreenMenuInset()
+{
+    NSScreen *screen = NSScreen.mainScreen;
+    const CGFloat h = screen ? NSMaxY(screen.frame) - NSMaxY(screen.visibleFrame) : 0;
+    return int(qMax<CGFloat>(37, h)) + 4;
+}
+
 long long Platform::windowNumber(QWidget *window)
 {
     NSWindow *w = nativeWindow(window);

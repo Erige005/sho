@@ -53,7 +53,6 @@ public:
 
 #ifndef NDEBUG
     void devShowToolbar() { showToolbar(true); }
-    void devShowFocusBar() { m_focusBar->show(); m_focusBar->raise(); }
     void devOpenAtmosphere() { emit soundPanelRequested(mapToGlobal(QPoint(width() - 40, height() - 440))); }
 #endif
 
@@ -61,7 +60,6 @@ signals:
     void chapterRetitled(const QString &id, const QString &title);
     void focusModeRequested();
     void soundPanelRequested(const QPoint &globalPos);
-    void leaveFocusRequested();
     void sessionFinished();
 
 protected:
@@ -109,9 +107,6 @@ private:
     QToolButton *m_vertical = nullptr;
 
     QLabel *m_status = nullptr;
-    QWidget *m_focusBar = nullptr;   // bottom-right controls, focus mode only
-    QTimer m_focusBarHide;
-    QPoint m_lastPointer;
     QLabel *m_empty = nullptr;
     QTimer m_sessionTimer;
     int m_sessionLeft = 0;   // seconds

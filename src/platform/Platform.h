@@ -10,6 +10,8 @@ void styleWindow(QWidget *window);
 void setWindowColor(QWidget *window, const QColor &color, bool dark);
 // Height to keep clear at the top for the traffic lights (0 off macOS).
 int titleBarInset();
+// Room the menu bar takes when it slides over a full-screen window (macOS).
+int fullScreenMenuInset();
 // Native window number (CGWindowID on macOS), 0 elsewhere. For tooling.
 long long windowNumber(QWidget *window);
 }

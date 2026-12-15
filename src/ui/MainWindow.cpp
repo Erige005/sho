@@ -95,7 +95,6 @@ MainWindow::MainWindow()
     connect(m_outline, &OutlinePane::chapterActivated, this, &MainWindow::openChapter);
     connect(m_editor, &EditorPane::chapterRetitled, this, [this] { m_sidebar->rebuild(); });
     connect(m_editor, &EditorPane::focusModeRequested, this, [this] { setFocusMode(!m_focus); });
-    connect(m_editor, &EditorPane::leaveFocusRequested, this, [this] { setFocusMode(false); });
     connect(m_editor, &EditorPane::soundPanelRequested, this, [this](const QPoint &at) {
         auto *panel = new AtmospherePanel(m_editor->background(), this);
         connect(panel, &AtmospherePanel::backgroundChosen, m_editor, &EditorPane::setBackground);
@@ -546,12 +545,8 @@ void MainWindow::devStep(const QString &step)
         QWidget *target = QApplication::focusWidget() ? QApplication::focusWidget() : this;
         QApplication::sendEvent(target, &press);
         QApplication::sendEvent(target, &release);
-    } else if (step == "leave")
-        emit m_editor->leaveFocusRequested();
-    else if (step == "state")
+    } else if (step == "state")
         qInfo("state focus=%d fullscreen=%d sidebar=%d", m_focus, isFullScreen(), m_sidebar->isVisible());
-    else if (step == "focusbar")
-        m_editor->devShowFocusBar();
     else if (step == "atmosphere")
         m_editor->devOpenAtmosphere();
     else if (step == "capture")
