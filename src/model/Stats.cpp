@@ -25,6 +25,8 @@ int WordCount::count(const QString &text)
             if (!inWord)
                 ++n;
             inWord = true;
+        } else if (c.isMark() && inWord) {
+            // combining accents (Vietnamese typed as base + mark) stay in the word
         } else if (c == '\'' || c == QChar(0x2019) || c == '-') {
             // apostrophes and hyphens stay inside a word
         } else {
@@ -51,7 +53,7 @@ QStringList tokens(const QString &text)
         if (wk::isCjk(c) && !hangul && !c.isSpace() && !c.isPunct()) {
             flush();
             out << QString(c);
-        } else if (c.isLetterOrNumber()) {
+        } else if (c.isLetterOrNumber() || (c.isMark() && !word.isEmpty())) {
             word += c.toLower();
         } else if ((c == '\'' || c == QChar(0x2019) || c == '-') && !word.isEmpty()) {
             word += c;

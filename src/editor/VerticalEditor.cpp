@@ -471,8 +471,11 @@ void VerticalEditor::inputMethodEvent(QInputMethodEvent *e)
     const QString pre = e->preeditString();
     if (!pre.isEmpty() && m_cursor.hasSelection())
         m_cursor.removeSelectedText();
+    const bool changed = m_preedit != pre;
     m_preedit = pre;
     e->accept();
+    if (changed)
+        emit preeditChanged();
     afterEdit();
 }
 

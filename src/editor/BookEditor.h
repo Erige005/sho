@@ -26,8 +26,11 @@ public:
     void revealCaret() override;
     void mergeCharFormat(const QTextCharFormat &f) override { mergeCurrentCharFormat(f); }
 
+    QString preedit() const { return m_preedit; }
+
 signals:
     void rubyEditRequested(int pos);
+    void preeditChanged();
 
 protected:
     void paintEvent(QPaintEvent *e) override;
@@ -37,6 +40,7 @@ protected:
     QMimeData *createMimeDataFromSelection() const override;
     bool canInsertFromMimeData(const QMimeData *source) const override;
     void insertFromMimeData(const QMimeData *source) override;
+    void inputMethodEvent(QInputMethodEvent *e) override;
 
 private:
     void updateMargins();
@@ -46,5 +50,6 @@ private:
     int m_pageWidth = 660;
     bool m_dim = false;
     bool m_typewriter = false;
+    QString m_preedit;   // word an input method is still composing
     QVariantAnimation m_scrollAnim;
 };

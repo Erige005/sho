@@ -12,6 +12,7 @@
 
 #include <QFile>
 #include <QInputMethodEvent>
+#include <QLabel>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextBlock>
@@ -39,6 +40,7 @@ private slots:
     void renameThenDeleteUndo();
     void headingLaidOutAfterUndo();
     void todayCountSurvivesUndo();
+    void statusCountsComposingWord();
     void wordCount();
     void dailyProgress();
     void projectLifecycle();
@@ -346,11 +348,42 @@ void TestSho::todayCountSurvivesUndo()
     QCOMPARE(Stats::instance().today() - before, 5);
 }
 
+void TestSho::statusCountsComposingWord()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "W", "", &err);
+    const QString id = p->chaptersInOrder().first()->id;
+    p->writeChapter(id, "Tôi thích giết người,\n");
+    EditorPane pane;
+    pane.resize(1000, 700);
+    pane.setProject(p.get());
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+    pane.openChapter(id);
+    auto *book = pane.findChild<BookEditor *>();
+    book->setFocus();
+    QTextCursor end(book->document());
+    end.movePosition(QTextCursor::End);
+    book->setTextCursor(end);
+    QTest::keyClick(book, Qt::Key_Space);
+    QInputMethodEvent compose(QStringLiteral("okok"), {});   // Telex holds the word until space
+    QApplication::sendEvent(book, &compose);
+    QTest::qWait(700);
+    auto *status = pane.findChild<QLabel *>("Status");
+    QVERIFY(status);
+    QVERIFY2(status->text().startsWith("5 WORDS"), qPrintable(status->text()));
+}
+
 void TestSho::wordCount()
 {
     QCOMPARE(WordCount::count("The rain, it's falling."), 4);
     QCOMPARE(WordCount::count("Mưa rơi trên phố cổ"), 5);
     QCOMPARE(WordCount::count("雨が降る。"), 4);
+    const QString vi = QStringLiteral("Tôi thích giết người, okok");
+    QCOMPARE(WordCount::count(vi), 5);
+    QCOMPARE(WordCount::count(vi.normalized(QString::NormalizationForm_D)), 5);   // combining accents
+    QCOMPARE(Progress::newWords("", vi.normalized(QString::NormalizationForm_D)), 5);
 }
 
 void TestSho::dailyProgress()

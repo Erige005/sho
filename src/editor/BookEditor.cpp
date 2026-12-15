@@ -6,6 +6,7 @@
 #include "model/DocFormat.h"
 
 #include <QAbstractTextDocumentLayout>
+#include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QLinearGradient>
@@ -211,4 +212,13 @@ void BookEditor::insertFromMimeData(const QMimeData *source)
     Clipboard::paste(m_doc, c, source);
     QTextEdit::setTextCursor(c);
     ensureCursorVisible();
+}
+
+void BookEditor::inputMethodEvent(QInputMethodEvent *e)
+{
+    QTextEdit::inputMethodEvent(e);
+    if (e->preeditString() != m_preedit) {
+        m_preedit = e->preeditString();
+        emit preeditChanged();
+    }
 }

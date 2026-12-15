@@ -132,6 +132,8 @@ EditorPane::EditorPane(QWidget *parent)
     connect(m_book, &QTextEdit::currentCharFormatChanged, this, &EditorPane::syncToolbar);
     connect(m_vert, &VerticalEditor::cursorPositionChanged, this, &EditorPane::syncToolbar);
     connect(m_book, &BookEditor::rubyEditRequested, this, &EditorPane::editRuby);
+    connect(m_book, &BookEditor::preeditChanged, this, &EditorPane::updateStatus);
+    connect(m_vert, &VerticalEditor::preeditChanged, this, &EditorPane::updateStatus);
     connect(m_vert, &VerticalEditor::rubyEditRequested, this, &EditorPane::editRuby);
 
     m_saveTimer.setSingleShot(true);
@@ -609,8 +611,12 @@ void EditorPane::focusEditor()
 void EditorPane::updateStatus()
 {
     QStringList parts;
-    if (!m_chapterId.isEmpty())
-        parts << QLocale().toString(m_doc->wordCount()) + QStringLiteral(" words");
+    if (!m_chapterId.isEmpty()) {
+        // Include the word an input method (Telex, kana…) is still composing,
+        // so the count matches what is on the page.
+        const QString pre = m_surface == m_book ? m_book->preedit() : m_vert->preedit();
+        parts << QLocale().toString(m_doc->wordCount() + WordCount::count(pre)) + QStringLiteral(" words");
+    }
     const Stats &st = Stats::instance();
     parts << QStringLiteral("today %1 / %2").arg(QLocale().toString(st.today()), QLocale().toString(st.goal()));
     if (m_sessionLeft > 0)

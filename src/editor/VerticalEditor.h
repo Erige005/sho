@@ -30,8 +30,11 @@ public:
     // For paged export.
     static VerticalLayout::Params paramsFor(const BookStyle &style, qreal columnHeight);
 
+    QString preedit() const { return m_preedit; }
+
 signals:
     void cursorPositionChanged();
+    void preeditChanged();
     void rubyEditRequested(int pos);
 
 protected:
