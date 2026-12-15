@@ -82,6 +82,7 @@ private:
     QString cursorKey() const;
     void updateProgress();
     QString progressKey() const;
+    QString progressText() const;
     QString m_baseline;   // chapter text at the start of the writing day
 
     Project *m_project = nullptr;

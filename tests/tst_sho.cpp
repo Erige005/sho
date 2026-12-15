@@ -38,6 +38,7 @@ private slots:
     void selectAllDeleteUndoInPane();
     void renameThenDeleteUndo();
     void headingLaidOutAfterUndo();
+    void todayCountSurvivesUndo();
     void wordCount();
     void dailyProgress();
     void projectLifecycle();
@@ -312,6 +313,37 @@ void TestSho::headingLaidOutAfterUndo()
     QCOMPARE(h.text(), QString("One Shot"));
     QVERIFY(h.layout() && h.layout()->lineCount() > 0);
     QVERIFY(book->document()->documentLayout()->blockBoundingRect(h).height() > 0);
+}
+
+void TestSho::todayCountSurvivesUndo()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "W", "", &err);
+    const QString id = p->chaptersInOrder().first()->id;
+    EditorPane pane;
+    pane.resize(1000, 700);
+    pane.setProject(p.get());
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+    pane.openChapter(id);
+    auto *book = pane.findChild<BookEditor *>();
+    book->setFocus();
+    QTextCursor end(book->document());
+    end.movePosition(QTextCursor::End);
+    book->setTextCursor(end);
+    const int before = Stats::instance().today();
+    QTest::keyClick(book, Qt::Key_Return);
+    QTest::keyClicks(book, "one two three four five");
+    QTest::qWait(900);
+    QCOMPARE(Stats::instance().today() - before, 5);
+    QTest::keyClick(book, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(book, Qt::Key_Backspace);
+    QTest::qWait(900);
+    QCOMPARE(Stats::instance().today() - before, 0);
+    QTest::keyClick(book, Qt::Key_Z, Qt::ControlModifier);
+    QTest::qWait(900);
+    QCOMPARE(Stats::instance().today() - before, 5);
 }
 
 void TestSho::wordCount()

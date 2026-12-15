@@ -1,12 +1,16 @@
 #include "platform/Platform.h"
 
 #include <QColor>
+#include <QGuiApplication>
 #include <QWidget>
 
 #import <AppKit/AppKit.h>
 
 static NSWindow *nativeWindow(QWidget *window)
 {
+    // Only the Cocoa platform has an NSView behind winId (not offscreen, VNC…).
+    if (QGuiApplication::platformName() != QLatin1String("cocoa"))
+        return nil;
     NSView *view = reinterpret_cast<NSView *>(window->winId());
     return view.window;
 }

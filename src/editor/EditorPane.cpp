@@ -7,6 +7,7 @@
 #include "editor/ManuscriptDoc.h"
 #include "editor/VerticalEditor.h"
 #include "model/DocFormat.h"
+#include "model/Markdown.h"
 #include "model/Project.h"
 #include "model/Stats.h"
 #include "platform/Platform.h"
@@ -472,7 +473,7 @@ void EditorPane::openChapter(const QString &id)
     const BookStyle style = m_project->style();
     const QString text = m_project->readChapter(id);
     m_doc->load(text, style);
-    m_baseline = Stats::instance().baseline(progressKey(), m_doc->markdown());
+    m_baseline = Stats::instance().baseline(progressKey(), progressText());
     m_book->applyStyle(style);
     m_vert->applyStyle(style);
     useSurface(style.vertical);
@@ -493,6 +494,15 @@ void EditorPane::openChapter(const QString &id)
     focusEditor();
 }
 
+// The words on the page, without Markdown marks (an empty page is not "<br>").
+QString EditorPane::progressText() const
+{
+    QStringList lines;
+    for (const md::Block &b : md::fromDocument(m_doc->document()))
+        lines << b.plain();
+    return lines.join('\n');
+}
+
 QString EditorPane::progressKey() const
 {
     return m_project->dir() + "#" + m_chapterId;
@@ -503,7 +513,7 @@ void EditorPane::updateProgress()
     if (!m_project || m_chapterId.isEmpty())
         return;
     // Re-read the baseline: it changes when a new writing day begins.
-    const QString text = m_doc->markdown();
+    const QString text = progressText();
     m_baseline = Stats::instance().baseline(progressKey(), text);
     Stats::instance().setProgress(progressKey(), Progress::newWords(m_baseline, text));
 }
