@@ -1,6 +1,7 @@
 #include "ui/StartScreen.h"
 
 #include "core/Theme.h"
+#include "model/Project.h"
 
 #include <QDir>
 #include <QFontMetrics>
@@ -17,7 +18,7 @@ QStringList StartScreen::recent()
 {
     QStringList out;
     for (const QString &d : QSettings().value("recent").toStringList()) {
-        if (QFileInfo::exists(d + "/wriink.json"))
+        if (Project::isWork(d))
             out << d;
     }
     return out;
@@ -53,7 +54,7 @@ StartScreen::StartScreen(QWidget *parent)
     auto *left = new QVBoxLayout;
     left->setSpacing(0);
     left->addStretch(3);
-    auto *mark = new QLabel(QStringLiteral("Wriink"), this);
+    auto *mark = new QLabel(QStringLiteral("Sho"), this);
     mark->setStyleSheet(QStringLiteral("font-size: 76px; font-style: italic;"));
     left->addWidget(mark);
     auto *tag = new QLabel(QStringLiteral("A QUIET ROOM FOR WRITING"), this);
@@ -110,7 +111,7 @@ void StartScreen::refresh()
         return;
     }
     for (const QString &d : dirs) {
-        QFile f(d + "/wriink.json");
+        QFile f(QFileInfo::exists(d + "/sho.json") ? d + "/sho.json" : d + "/wriink.json");
         QString title = QFileInfo(d).fileName();
         if (f.open(QIODevice::ReadOnly)) {
             const QString t = QJsonDocument::fromJson(f.readAll()).object().value("title").toString();

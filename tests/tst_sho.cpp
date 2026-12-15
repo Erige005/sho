@@ -16,7 +16,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 
-class TestWriink : public QObject {
+class TestSho : public QObject {
     Q_OBJECT
 
 private slots:
@@ -37,7 +37,7 @@ private slots:
     void exportsAreWellFormed();
 };
 
-void TestWriink::markdownRoundTrip_data()
+void TestSho::markdownRoundTrip_data()
 {
     QTest::addColumn<QString>("md");
     QTest::newRow("headings") << "# Title\n\n## Part\n\n### Sub\n";
@@ -51,13 +51,13 @@ void TestWriink::markdownRoundTrip_data()
     QTest::newRow("vietnamese") << "Mưa *rơi* trên **phố cổ**.\n";
 }
 
-void TestWriink::markdownRoundTrip()
+void TestSho::markdownRoundTrip()
 {
     QFETCH(QString, md);
     QCOMPARE(md::serialize(md::parse(md)), md);
 }
 
-void TestWriink::inlineParsing()
+void TestSho::inlineParsing()
 {
     const auto spans = md::parseInline("a *b* **c** 2 * 3");
     QCOMPARE(spans.size(), 5);
@@ -66,7 +66,7 @@ void TestWriink::inlineParsing()
     QCOMPARE(spans[4].text, QString(" 2 * 3"));   // a lone star stays literal
 }
 
-void TestWriink::autoRuby()
+void TestSho::autoRuby()
 {
     const auto spans = md::parseInline("東京《とうきょう》へ");
     QCOMPARE(spans.size(), 2);
@@ -76,7 +76,7 @@ void TestWriink::autoRuby()
     QCOMPARE(md::parseInline("かな《x》").size(), 1);
 }
 
-void TestWriink::documentRoundTrip()
+void TestSho::documentRoundTrip()
 {
     const QString md = "# 雨の駅\n\n｜京都《きょうと》駅に着いた。\n\nShe *ran*.\n\n* * *\n\n> Quote\n\nEnd.\n";
     ManuscriptDoc doc;
@@ -85,7 +85,7 @@ void TestWriink::documentRoundTrip()
     QCOMPARE(doc.firstHeading(), QString("雨の駅"));
 }
 
-void TestWriink::enterAfterHeadingMakesBody()
+void TestSho::enterAfterHeadingMakesBody()
 {
     ManuscriptDoc doc;
     doc.load("# Title\n", BookStyle());
@@ -97,7 +97,7 @@ void TestWriink::enterAfterHeadingMakesBody()
     QCOMPARE(doc.markdown(), QString("# Title\n\nBody\n"));
 }
 
-void TestWriink::undoRestoresText()
+void TestSho::undoRestoresText()
 {
     const QString md = "# T\n\nFirst paragraph.\n";
     ManuscriptDoc doc;
@@ -112,7 +112,7 @@ void TestWriink::undoRestoresText()
     QCOMPARE(doc.markdown(), md);
 }
 
-void TestWriink::verticalCaretAndHitAgree()
+void TestSho::verticalCaretAndHitAgree()
 {
     QTextDocument d;
     QTextCursor c(&d);
@@ -132,7 +132,7 @@ void TestWriink::verticalCaretAndHitAgree()
     }
 }
 
-void TestWriink::verticalWrapsAndHangs()
+void TestSho::verticalWrapsAndHangs()
 {
     QTextDocument d;
     QTextCursor c(&d);
@@ -149,7 +149,7 @@ void TestWriink::verticalWrapsAndHangs()
     QCOMPARE(lay.columns()[1].cells.first().text, QString("さ"));
 }
 
-void TestWriink::verticalEditorTyping()
+void TestSho::verticalEditorTyping()
 {
     ManuscriptDoc doc;
     doc.load("# T\n\n<br>\n", BookStyle());
@@ -185,14 +185,14 @@ void TestWriink::verticalEditorTyping()
     QVERIFY(!doc.markdown().contains('z'));
 }
 
-void TestWriink::wordCount()
+void TestSho::wordCount()
 {
     QCOMPARE(WordCount::count("The rain, it's falling."), 4);
     QCOMPARE(WordCount::count("Mưa rơi trên phố cổ"), 5);
     QCOMPARE(WordCount::count("雨が降る。"), 4);
 }
 
-void TestWriink::dailyProgress()
+void TestSho::dailyProgress()
 {
     const QString start = "Old words stay here.";
     // Writing counts.
@@ -207,7 +207,7 @@ void TestWriink::dailyProgress()
     QCOMPARE(Progress::newWords("雨が", "雨が降る"), 2);
 }
 
-void TestWriink::projectLifecycle()
+void TestSho::projectLifecycle()
 {
     QTemporaryDir tmp;
     QString err;
@@ -228,7 +228,7 @@ void TestWriink::projectLifecycle()
     QVERIFY(QFile::exists(tmp.path() + "/Book/.trash"));
 }
 
-void TestWriink::notesRoundTrip()
+void TestSho::notesRoundTrip()
 {
     NoteData d;
     d.kind = "character";
@@ -241,7 +241,7 @@ void TestWriink::notesRoundTrip()
     QCOMPARE(back.value("appearance"), QString("Short hair.\n\nGrey coat."));
 }
 
-void TestWriink::exportsAreWellFormed()
+void TestSho::exportsAreWellFormed()
 {
     QTemporaryDir tmp;
     QString err;
@@ -267,10 +267,10 @@ void TestWriink::exportsAreWellFormed()
     p->setStyle(s);
     QVERIFY(Exporter::pdf(*p, tmp.path() + "/v.pdf", opt, &err));
     QVERIFY(QFile(tmp.path() + "/v.pdf").size() > 1000);
-    if (qEnvironmentVariableIsSet("WRIINK_KEEP_EXPORTS"))
+    if (qEnvironmentVariableIsSet("SHO_KEEP_EXPORTS"))
         for (const QString f : {"out.epub", "out.docx", "out.pdf", "v.pdf"})
-            QFile::copy(tmp.path() + "/" + f, qEnvironmentVariable("WRIINK_KEEP_EXPORTS") + "/" + f);
+            QFile::copy(tmp.path() + "/" + f, qEnvironmentVariable("SHO_KEEP_EXPORTS") + "/" + f);
 }
 
-QTEST_MAIN(TestWriink)
-#include "tst_wriink.moc"
+QTEST_MAIN(TestSho)
+#include "tst_sho.moc"

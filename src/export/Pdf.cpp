@@ -312,7 +312,7 @@ bool pdf(const Project &project, const QString &path, const Options &opt, QStrin
     writer.setResolution(kDpi);
     writer.setPageSize(pageSizeFor(opt.pageSize));
     writer.setTitle(project.title());
-    writer.setCreator(QStringLiteral("Wriink"));
+    writer.setCreator(QStringLiteral("Sho"));
     writer.setAuthor(project.author());
     if (project.style().vertical) {
         writer.setPageMargins(QMarginsF(16, 18, 16, 14), QPageLayout::Millimeter);

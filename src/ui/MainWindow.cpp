@@ -35,7 +35,7 @@
 
 MainWindow::MainWindow()
 {
-    setWindowTitle(QStringLiteral("Wriink"));
+    setWindowTitle(QStringLiteral("Sho"));
     setMinimumSize(760, 520);
     setUnifiedTitleAndToolBarOnMac(true);
 
@@ -251,13 +251,13 @@ void MainWindow::buildMenus()
     prefs->setMenuRole(QAction::PreferencesRole);
 
     QMenu *help = bar->addMenu(QStringLiteral("Help"));
-    QAction *about = help->addAction(QStringLiteral("About Wriink"), this, [this] {
-        QMessageBox::about(this, QStringLiteral("Wriink"),
-                           QStringLiteral("<p style='font-size:22px'><i>Wriink</i></p>"
+    QAction *about = help->addAction(QStringLiteral("About Sho"), this, [this] {
+        QMessageBox::about(this, QStringLiteral("Sho"),
+                           QStringLiteral("<p style='font-size:22px'><i>Sho</i></p>"
                                           "<p>Version %1. A quiet room for writing novels.</p>"
                                           "<p>Free software under the GNU GPL v3 or later.<br>"
                                           "Fonts: EB Garamond, Literata, Shippori Mincho, Courier Prime (SIL Open Font License).</p>")
-                               .arg(QStringLiteral(WRIINK_VERSION)));
+                               .arg(QStringLiteral(SHO_VERSION)));
     });
     about->setMenuRole(QAction::AboutRole);
     help->addAction(QStringLiteral("Do Not Disturb Setup…"), this, [this] { DndGuideDialog(this).exec(); });
@@ -294,7 +294,7 @@ void MainWindow::newProject()
 
 void MainWindow::browseProject()
 {
-    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("Open a work (a folder with wriink.json)"),
+    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("Open a work (a folder with sho.json)"),
                                                           QSettings().value("newWorkDir").toString());
     if (!dir.isEmpty())
         openProject(dir);
@@ -373,7 +373,7 @@ void MainWindow::saveAll()
 
 void MainWindow::updateTitle()
 {
-    setWindowTitle(m_project ? QStringLiteral("%1 — Wriink").arg(m_project->title()) : QStringLiteral("Wriink"));
+    setWindowTitle(m_project ? QStringLiteral("%1 — Sho").arg(m_project->title()) : QStringLiteral("Sho"));
 }
 
 // ---------------------------------------------------------------- views

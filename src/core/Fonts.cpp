@@ -13,7 +13,7 @@ QString Fonts::resourceDir()
     const QStringList candidates = {
         app + "/../Resources",          // macOS bundle
         app,                            // Windows, build tree
-        app + "/../share/wriink",       // Linux install
+        app + "/../share/sho",       // Linux install
     };
     for (const QString &c : candidates) {
         if (QFileInfo::exists(c + "/fonts"))

@@ -187,7 +187,7 @@ QMimeData *BookEditor::createMimeDataFromSelection() const
 
 bool BookEditor::canInsertFromMimeData(const QMimeData *source) const
 {
-    return source->hasText() || source->hasFormat("application/x-wriink-markdown");
+    return source->hasText() || source->hasFormat("application/x-sho-markdown");
 }
 
 void BookEditor::insertFromMimeData(const QMimeData *source)

@@ -25,7 +25,7 @@ public:
     bool openProject(const QString &dir);
 
 #ifndef NDEBUG
-    // Development hook: drive the UI from WRIINK_SNAPSHOT_STEPS for screenshots.
+    // Development hook: drive the UI from SHO_SNAPSHOT_STEPS for screenshots.
     void devStep(const QString &step);
 #endif
 

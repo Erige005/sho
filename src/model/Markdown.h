@@ -6,7 +6,7 @@
 class QTextDocument;
 class QTextCursor;
 
-// The small Markdown dialect Wriink writes. Files stay readable anywhere:
+// The small Markdown dialect Sho writes. Files stay readable anywhere:
 //   # / ## / ###   headings          * * *   scene break
 //   > text         quotation         <br>    empty paragraph
 //   *italic*  **bold**  ***both***

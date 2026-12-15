@@ -167,7 +167,7 @@ DndGuideDialog::DndGuideDialog(QWidget *parent)
     lay->setContentsMargins(34, 28, 34, 24);
     lay->setSpacing(10);
     lay->addWidget(caps(QStringLiteral("DO NOT DISTURB, ONCE"), this));
-    lay->addWidget(hint(QStringLiteral("macOS lets apps switch Focus only through Shortcuts. Make these two once, and Wriink will run them as you enter and leave focus mode."), this));
+    lay->addWidget(hint(QStringLiteral("macOS lets apps switch Focus only through Shortcuts. Make these two once, and Sho will run them as you enter and leave focus mode."), this));
     auto *steps = new QLabel(this);
     steps->setTextFormat(Qt::RichText);
     steps->setWordWrap(true);
@@ -316,7 +316,7 @@ QString askNewWork(QWidget *parent, QString *titleOut, QString *authorOut)
     author->setPlaceholderText(QStringLiteral("Your name or pen name"));
     form->addRow(QStringLiteral("Title"), title);
     form->addRow(QStringLiteral("Author"), author);
-    QString location = QSettings().value("newWorkDir", QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Wriink").toString();
+    QString location = QSettings().value("newWorkDir", QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Sho").toString();
     auto *where = new QPushButton(QDir::toNativeSeparators(location).replace(QDir::homePath(), "~"), &d);
     where->setProperty("flat", true);
     QObject::connect(where, &QPushButton::clicked, &d, [&] {
@@ -343,7 +343,7 @@ QString askNewWork(QWidget *parent, QString *titleOut, QString *authorOut)
     QString folder = t;
     folder.replace(QRegularExpression(QStringLiteral("[/\\\\:*?\"<>|]")), "-");
     QString path = QDir(location).filePath(folder);
-    for (int i = 2; QFileInfo::exists(path + "/wriink.json"); ++i)
+    for (int i = 2; Project::isWork(path); ++i)
         path = QDir(location).filePath(QStringLiteral("%1 %2").arg(folder).arg(i));
     QSettings().setValue("newWorkDir", location);
     QSettings().setValue("author", author->text().trimmed());

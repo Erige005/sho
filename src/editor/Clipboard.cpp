@@ -7,7 +7,7 @@
 #include <QMimeData>
 #include <QTextCursor>
 
-static const char *kMime = "application/x-wriink-markdown";
+static const char *kMime = "application/x-sho-markdown";
 
 QMimeData *Clipboard::fromSelection(const QTextCursor &cursor)
 {

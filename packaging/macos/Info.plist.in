@@ -4,11 +4,11 @@
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleExecutable</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
-    <key>CFBundleIconFile</key><string>Wriink.icns</string>
+    <key>CFBundleIconFile</key><string>Sho.icns</string>
     <key>CFBundleIdentifier</key><string>${MACOSX_BUNDLE_GUI_IDENTIFIER}</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>Wriink</string>
-    <key>CFBundleDisplayName</key><string>Wriink</string>
+    <key>CFBundleName</key><string>Sho</string>
+    <key>CFBundleDisplayName</key><string>Sho</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>${MACOSX_BUNDLE_SHORT_VERSION_STRING}</string>
     <key>CFBundleVersion</key><string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
@@ -17,6 +17,6 @@
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
-    <key>NSHumanReadableCopyright</key><string>Wriink contributors. GPL-3.0-or-later.</string>
+    <key>NSHumanReadableCopyright</key><string>Sho contributors. GPL-3.0-or-later.</string>
 </dict>
 </plist>

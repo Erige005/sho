@@ -8,7 +8,8 @@
 #include <QRandomGenerator>
 #include <QSaveFile>
 
-static const char *kProjectFile = "wriink.json";
+static const char *kProjectFile = "sho.json";
+static const char *kLegacyProjectFile = "wriink.json";   // name before the app became Sho
 
 static bool writeText(const QString &path, const QString &text)
 {
@@ -203,7 +204,7 @@ std::unique_ptr<Project> Project::create(const QString &dir, const QString &titl
             *error = QStringLiteral("Cannot create the folder.");
         return nullptr;
     }
-    if (QFileInfo::exists(d.filePath(kProjectFile))) {
+    if (isWork(d.absolutePath())) {
         if (error)
             *error = QStringLiteral("A work already lives in this folder.");
         return nullptr;
@@ -261,19 +262,24 @@ static QJsonObject entryToJson(const Entry &e)
     return o;
 }
 
+bool Project::isWork(const QString &dir)
+{
+    return QFileInfo::exists(QDir(dir).filePath(kProjectFile)) || QFileInfo::exists(QDir(dir).filePath(kLegacyProjectFile));
+}
+
 bool Project::load(QString *error)
 {
-    QFile f(absPath(kProjectFile));
+    QFile f(absPath(QFileInfo::exists(absPath(kProjectFile)) ? kProjectFile : kLegacyProjectFile));
     if (!f.open(QIODevice::ReadOnly)) {
         if (error)
-            *error = QStringLiteral("No wriink.json in this folder.");
+            *error = QStringLiteral("No sho.json in this folder.");
         return false;
     }
     QJsonParseError pe;
     const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &pe);
     if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
         if (error)
-            *error = QStringLiteral("wriink.json is damaged: ") + pe.errorString();
+            *error = QStringLiteral("sho.json is damaged: ") + pe.errorString();
         return false;
     }
     const QJsonObject o = doc.object();
@@ -301,7 +307,7 @@ bool Project::save()
         notes.append(QJsonObject{{"id", n.id}, {"kind", n.kind}, {"file", n.file}, {"name", n.name}});
     const QJsonObject o{
         {"format", 1},
-        {"app", "Wriink"},
+        {"app", "Sho"},
         {"title", m_title},
         {"author", m_author},
         {"style", m_style.toJson()},

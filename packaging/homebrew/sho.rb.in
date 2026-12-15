@@ -1,0 +1,26 @@
+cask "sho" do
+  arch arm: "arm64", intel: "x86_64"
+
+  version "@VERSION@"
+  sha256 arm:   "@SHA_ARM@",
+         intel: "@SHA_INTEL@"
+
+  url "https://github.com/@REPO@/releases/download/v#{version}/Sho-mac-#{arch}.dmg"
+  name "Sho"
+  desc "Quiet, monochrome room for writing novels"
+  homepage "https://github.com/@REPO@"
+
+  depends_on macos: ">= :monterey"
+
+  app "Sho.app"
+
+  zap trash: [
+    "~/Library/Application Support/Sho",
+    "~/Library/Preferences/com.sho.Sho.plist",
+  ]
+
+  caveats <<~EOS
+    Sho is not notarized. If macOS refuses to open it, install with:
+      brew install --cask --no-quarantine sho
+  EOS
+end

@@ -63,6 +63,8 @@ class Project : public QObject {
 public:
     static std::unique_ptr<Project> create(const QString &dir, const QString &title, const QString &author, QString *error);
     static std::unique_ptr<Project> open(const QString &dir, QString *error);
+    // True if dir holds a work (sho.json, or wriink.json from before the rename).
+    static bool isWork(const QString &dir);
 
     QString dir() const { return m_dir; }
     QString title() const { return m_title; }

@@ -1,22 +1,23 @@
-<p align="center"><img src="packaging/icon-1024.png" width="128" alt="Wriink icon"></p>
+<p align="center"><img src="packaging/icon-1024.png" width="128" alt="Sho icon"></p>
 
-<h1 align="center"><i>Wriink</i></h1>
+<h1 align="center"><i>Sho</i> &nbsp;書</h1>
 
 <p align="center"><b>A quiet, monochrome room for writing novels.</b><br>
+<i>Sho</i> (書) is Japanese for writing, and for the book that comes of it.<br>
 Native. Offline. No AI. No accounts. No notifications. Just you and the page.</p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/Erige005/wriink?label=download&style=flat-square&color=111"></a>
+  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/Erige005/sho?label=download&style=flat-square&color=111"></a>
   <img alt="macOS · Windows · Linux" src="https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-111?style=flat-square">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-111?style=flat-square">
   <img alt="Made with Qt 6" src="https://img.shields.io/badge/Qt%206-C%2B%2B-111?style=flat-square">
 </p>
 
-<p align="center"><img src="screenshots/editor.png" alt="Writing a chapter in Wriink"></p>
+<p align="center"><img src="screenshots/editor.png" alt="Writing a chapter in Sho"></p>
 
-## Why Wriink?
+## Why Sho?
 
-Writing apps have turned into dashboards. Sidebars, colour labels, AI buttons, sync banners, badges. Wriink goes the other way: **a page that looks like a printed book, ink on paper, and nothing else until you reach for it.**
+Writing apps have turned into dashboards. Sidebars, colour labels, AI buttons, sync banners, badges. Sho goes the other way: **a page that looks like a printed book, ink on paper, and nothing else until you reach for it.**
 
 - **It feels like a book, not a form.** Real typography: justified text, indented paragraphs, a raised initial at every chapter, true italics. No asterisks or pound signs on screen.
 - **It writes vertically.** Proper Japanese *tategaki* with furigana, line-breaking rules and IME input right on the vertical page. Rare in writing apps, and there is nothing to set up.
@@ -26,7 +27,7 @@ Writing apps have turned into dashboards. Sidebars, colour labels, AI buttons, s
 
 ## What's inside
 
-Wriink is for long fiction: web novels, literary novels, fantasy with a world to track, short stories.
+Sho is for long fiction: web novels, literary novels, fantasy with a world to track, short stories.
 
 - **A page that reads like a book.** Choose any typeface, with EB Garamond, Literata, Shippori Mincho and Courier Prime bundled. Text is justified, first lines are indented, and chapters open with a raised initial. Italic, bold, headings and scene breaks show as they will be printed, with no markup on screen. A toolbar appears only when the pointer goes looking for it.
 - **Vertical writing (縦書き)** with ruby (furigana), line-breaking rules (禁則処理, including hanging punctuation) and full IME input, written directly on the vertical page.
@@ -52,21 +53,21 @@ A work is a plain folder:
 
 ```
 My Novel/
-  wriink.json          title, author, order of parts and chapters, page settings
+  sho.json          title, author, order of parts and chapters, page settings
   outline.md
   chapters/c4f2a1.md   one Markdown file per chapter
   notes/n9e03b.md      characters and places
   .trash/              anything you delete, recoverable
 ```
 
-Chapters are ordinary Markdown that any editor can open, and the folder diffs cleanly in git. Ruby uses the web-novel convention `｜漢字《かんじ》`. Wriink never uploads anything.
+Chapters are ordinary Markdown that any editor can open, and the folder diffs cleanly in git. Ruby uses the web-novel convention `｜漢字《かんじ》`. Sho never uploads anything.
 
 ## Install
 
 **macOS** (Homebrew):
 
 ```sh
-brew install --cask erige005/tap/wriink
+brew install --cask erige005/tap/sho
 ```
 
 Or download the `.dmg` from [Releases](../../releases). The app is not notarized. If macOS refuses to open it, right-click the app and choose Open, or install with `--no-quarantine`.
@@ -81,7 +82,7 @@ You need Qt 6.7 or later (Widgets and Multimedia), CMake 3.21 or later and a C++
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build          # Markdown, editing, vertical layout, export
-open build/Wriink.app           # macOS
+open build/Sho.app           # macOS
 ```
 
 On macOS with Homebrew: `brew install qtbase qtmultimedia cmake ninja`.
@@ -104,7 +105,7 @@ On macOS with Homebrew: `brew install qtbase qtmultimedia cmake ninja`.
 
 ### Do Not Disturb (macOS)
 
-macOS lets apps switch Focus only through Shortcuts. In Preferences, enable *Turn on Do Not Disturb* and follow *Set up…*. You create two shortcuts once, named **Wriink Focus On** and **Wriink Focus Off**.
+macOS lets apps switch Focus only through Shortcuts. In Preferences, enable *Turn on Do Not Disturb* and follow *Set up…*. You create two shortcuts once, named **Sho Focus On** and **Sho Focus Off**.
 
 ## Contributing
 
@@ -117,9 +118,9 @@ Issues and pull requests are welcome, especially:
 
 Run `ctest --test-dir build` before sending a change.
 
-If Wriink helps you finish a chapter, a star helps other writers find it.
+If Sho helps you finish a chapter, a star helps other writers find it.
 
 ## License
 
-Wriink is free software under the [GNU GPL v3 or later](LICENSE).
+Sho is free software under the [GNU GPL v3 or later](LICENSE).
 The bundled fonts are under the SIL Open Font License; see `resources/licenses/`.

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Wriink
+Name=Sho
 Comment=A quiet room for writing novels
-Exec=Wriink %f
-Icon=wriink
+Exec=Sho %f
+Icon=sho
 Terminal=false
 Categories=Office;WordProcessor;
 Keywords=novel;writing;manuscript;fiction;

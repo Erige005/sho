@@ -227,7 +227,7 @@ bool epub(const Project &project, const QString &path, const Options &opt, QStri
         "<dc:creator>%4</dc:creator>\n"
         "<dc:language>%1</dc:language>\n"
         "<meta property=\"dcterms:modified\">%5</meta>\n"
-        "<meta name=\"generator\" content=\"Wriink\"/>\n"
+        "<meta name=\"generator\" content=\"Sho\"/>\n"
         "</metadata>\n"
         "<manifest>\n"
         "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n"

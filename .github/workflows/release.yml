@@ -38,14 +38,14 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Package
         run: |
-          macdeployqt build/Wriink.app
-          codesign --force --deep --sign - build/Wriink.app
-          mkdir dmg && cp -R build/Wriink.app dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname Wriink -srcfolder dmg -ov -format UDZO "Wriink-mac-${{ matrix.arch }}.dmg"
+          macdeployqt build/Sho.app
+          codesign --force --deep --sign - build/Sho.app
+          mkdir dmg && cp -R build/Sho.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Sho -srcfolder dmg -ov -format UDZO "Sho-mac-${{ matrix.arch }}.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: mac-${{ matrix.arch }}
-          path: Wriink-mac-${{ matrix.arch }}.dmg
+          path: Sho-mac-${{ matrix.arch }}.dmg
 
   windows:
     runs-on: windows-latest
@@ -67,15 +67,15 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory dist/Wriink | Out-Null
-          Copy-Item build/Wriink.exe dist/Wriink/
-          Copy-Item -Recurse build/fonts, build/licenses dist/Wriink/
-          windeployqt --release --no-translations dist/Wriink/Wriink.exe
-          Compress-Archive -Path dist/Wriink -DestinationPath Wriink-windows-x64.zip
+          New-Item -ItemType Directory dist/Sho | Out-Null
+          Copy-Item build/Sho.exe dist/Sho/
+          Copy-Item -Recurse build/fonts, build/licenses dist/Sho/
+          windeployqt --release --no-translations dist/Sho/Sho.exe
+          Compress-Archive -Path dist/Sho -DestinationPath Sho-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: Wriink-windows-x64.zip
+          path: Sho-windows-x64.zip
 
   linux:
     runs-on: ubuntu-22.04
@@ -102,12 +102,12 @@ jobs:
           chmod +x linuxdeploy*.AppImage
           export EXTRA_QT_PLUGINS="multimedia"
           ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage \
-            -d packaging/linux/wriink.desktop -i packaging/linux/wriink.png
-          mv Wriink*.AppImage Wriink-linux-x86_64.AppImage
+            -d packaging/linux/sho.desktop -i packaging/linux/sho.png
+          mv Sho*.AppImage Sho-linux-x86_64.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: Wriink-linux-x86_64.AppImage
+          path: Sho-linux-x86_64.AppImage
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -140,14 +140,14 @@ jobs:
         if: env.TAP_TOKEN != ''
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          ARM=$(sha256sum dist/Wriink-mac-arm64.dmg | cut -d' ' -f1)
-          INTEL=$(sha256sum dist/Wriink-mac-x86_64.dmg | cut -d' ' -f1)
+          ARM=$(sha256sum dist/Sho-mac-arm64.dmg | cut -d' ' -f1)
+          INTEL=$(sha256sum dist/Sho-mac-x86_64.dmg | cut -d' ' -f1)
           git clone "https://x-access-token:${TAP_TOKEN}@github.com/${{ github.repository_owner }}/homebrew-tap.git" tap
           mkdir -p tap/Casks
           sed -e "s/@VERSION@/${VERSION}/" -e "s/@SHA_ARM@/${ARM}/" -e "s/@SHA_INTEL@/${INTEL}/" \
-              -e "s#@REPO@#${{ github.repository }}#" packaging/homebrew/wriink.rb.in > tap/Casks/wriink.rb
+              -e "s#@REPO@#${{ github.repository }}#" packaging/homebrew/sho.rb.in > tap/Casks/sho.rb
           cd tap
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add Casks/wriink.rb
-          git commit -m "wriink ${VERSION}" && git push
+          git add Casks/sho.rb
+          git commit -m "sho ${VERSION}" && git push
