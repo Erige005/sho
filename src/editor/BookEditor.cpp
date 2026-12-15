@@ -172,13 +172,7 @@ void BookEditor::keyPressEvent(QKeyEvent *e)
     const bool typing = !e->text().isEmpty() && e->text().at(0).isPrint()
         && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier));
     if (m_doc && typing && textCursor().hasSelection()) {
-        QTextCursor c = textCursor();
-        c.beginEditBlock();
-        c.removeSelectedText();
-        QTextEdit::setTextCursor(c);
-        cleanCharFormat();
-        QTextEdit::keyPressEvent(e);
-        c.endEditBlock();
+        replaceSelection(e->text());
         return;
     }
     if (m_doc && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) {
@@ -234,16 +228,33 @@ void BookEditor::insertFromMimeData(const QMimeData *source)
     ensureCursorVisible();
 }
 
+// Typing over a selection: the replacement carries the written-today mark
+// and the whole change is one undo step.
+void BookEditor::replaceSelection(const QString &text)
+{
+    QTextCursor c = textCursor();
+    c.beginEditBlock();
+    c.removeSelectedText();
+    QTextCharFormat f = c.charFormat();
+    if (wk::isRubyFormat(f)) {
+        QTextCharFormat plain;
+        plain.setFontItalic(f.fontItalic());
+        plain.setFontWeight(f.fontWeight());
+        f = plain;
+    }
+    f.setProperty(wk::WrittenProp, ManuscriptDoc::writingDay());
+    c.insertText(text, f);
+    c.endEditBlock();
+    QTextEdit::setTextCursor(c);
+    ensureCursorVisible();
+}
+
 void BookEditor::inputMethodEvent(QInputMethodEvent *e)
 {
-    if (m_doc && !e->commitString().isEmpty() && textCursor().hasSelection()) {
-        QTextCursor c = textCursor();
-        c.beginEditBlock();
-        c.removeSelectedText();
-        QTextEdit::setTextCursor(c);
-        cleanCharFormat();
-        QTextEdit::inputMethodEvent(e);
-        c.endEditBlock();
+    if (m_doc && !e->commitString().isEmpty() && e->preeditString().isEmpty() && e->replacementLength() == 0
+        && textCursor().hasSelection()) {
+        replaceSelection(e->commitString());
+        e->accept();
     } else {
         cleanCharFormat();
         QTextEdit::inputMethodEvent(e);

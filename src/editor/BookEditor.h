@@ -44,6 +44,7 @@ protected:
 
 private:
     void updateMargins();
+    void replaceSelection(const QString &text);
     void cleanCharFormat();
 
     ManuscriptDoc *m_doc = nullptr;
