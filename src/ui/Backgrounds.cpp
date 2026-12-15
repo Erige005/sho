@@ -58,16 +58,16 @@ QImage grainTile(const Palette &pal, bool laid)
 {
     QImage img(256, 256, QImage::Format_RGB32);
     QRandomGenerator g(7);
-    const int amp = pal.dark ? 7 : 6;
+    const int amp = pal.dark ? 12 : 11;
     for (int y = 0; y < img.height(); ++y) {
         auto *line = reinterpret_cast<QRgb *>(img.scanLine(y));
         for (int x = 0; x < img.width(); ++x) {
             int d = int(g.bounded(2 * amp + 1)) - amp;
             if (laid) {
                 if (y % 4 == 0)
-                    d -= pal.dark ? -2 : 3;
+                    d -= pal.dark ? -6 : 9;
                 if (x % 128 == 0)
-                    d -= pal.dark ? -3 : 5;
+                    d -= pal.dark ? -10 : 16;
             }
             const QColor c = pal.bg;
             line[x] = qRgb(qBound(0, c.red() + d, 255), qBound(0, c.green() + d, 255), qBound(0, c.blue() + d, 255));
@@ -85,7 +85,7 @@ QImage washImage(const QSize &size, const Palette &pal)
         auto *line = reinterpret_cast<QRgb *>(img.scanLine(y));
         for (int x = 0; x < small.width(); ++x) {
             const double v = n.fbm(x / 90.0, y / 90.0);
-            const double t = qBound(0.0, (v - 0.42) * 0.22, 0.09);
+            const double t = qBound(0.0, (v - 0.36) * 0.6, 0.24);
             line[x] = mix(pal.bg, pal.ink, t).rgb();
         }
     }
@@ -105,8 +105,8 @@ QImage rainImage(const QSize &size, const Palette &pal)
         const qreal y = g.bounded(size.height());
         const qreal len = 14 + g.bounded(60);
         QColor c = pal.ink;
-        c.setAlphaF(0.025 + g.generateDouble() * 0.05);
-        p.setPen(QPen(c, 0.8));
+        c.setAlphaF(0.07 + g.generateDouble() * 0.12);
+        p.setPen(QPen(c, 1.1));
         p.drawLine(QPointF(x, y), QPointF(x - len * 0.08, y + len));
     }
     for (int i = 0; i < streaks / 3; ++i) {
@@ -114,7 +114,7 @@ QImage rainImage(const QSize &size, const Palette &pal)
         const qreal y = g.bounded(size.height());
         const qreal r = 1 + g.generateDouble() * 2.5;
         QColor c = pal.ink;
-        c.setAlphaF(0.05);
+        c.setAlphaF(0.12);
         p.setPen(Qt::NoPen);
         p.setBrush(c);
         p.drawEllipse(QPointF(x, y), r * 0.8, r);
@@ -134,9 +134,9 @@ QImage starsImage(const QSize &size, const Palette &pal)
     for (int i = 0; i < count; ++i) {
         QColor c = pal.ink;
         const double m = g.generateDouble();
-        c.setAlphaF(0.05 + m * m * m * (pal.dark ? 0.5 : 0.25));
+        c.setAlphaF(0.12 + m * m * m * (pal.dark ? 0.8 : 0.5));
         p.setBrush(c);
-        const qreal r = 0.4 + m * m * 1.2;
+        const qreal r = 0.6 + m * m * 1.6;
         p.drawEllipse(QPointF(g.bounded(size.width()), g.bounded(size.height())), r, r);
     }
     return img;
@@ -150,7 +150,7 @@ QImage halftoneImage(const QSize &size, const Palette &pal)
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
     QColor c = pal.ink;
-    c.setAlphaF(0.075);
+    c.setAlphaF(0.17);
     p.setBrush(c);
     const qreal step = 9;
     for (qreal y = 0; y < size.height() + step; y += step) {
@@ -238,13 +238,13 @@ void Backgrounds::paint(QPainter *p, const QRect &rect, int id)
 void Backgrounds::paintVeil(QPainter *p, const QRectF &column, const QRect &bounds)
 {
     const Palette &pal = Theme::pal();
-    const qreal feather = 90;
+    const qreal feather = 60;
     QRectF r = column.adjusted(-feather, 0, feather, 0);
     r.setTop(bounds.top());
     r.setBottom(bounds.bottom());
     QLinearGradient g(r.left(), 0, r.right(), 0);
     QColor solid = pal.bg;
-    solid.setAlphaF(0.82);
+    solid.setAlphaF(0.55);
     QColor clear = pal.bg;
     clear.setAlphaF(0);
     const qreal f = feather / r.width();
