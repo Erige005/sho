@@ -1,4 +1,6 @@
 #include "editor/ManuscriptDoc.h"
+#include "editor/BookEditor.h"
+#include "editor/EditorPane.h"
 #include "editor/VerticalEditor.h"
 #include "editor/VerticalLayout.h"
 #include "export/Exporter.h"
@@ -30,6 +32,8 @@ private slots:
     void verticalCaretAndHitAgree();
     void verticalWrapsAndHangs();
     void verticalEditorTyping();
+    void selectAllDeleteUndo();
+    void selectAllDeleteUndoInPane();
     void wordCount();
     void dailyProgress();
     void projectLifecycle();
@@ -183,6 +187,67 @@ void TestSho::verticalEditorTyping()
     QTest::keyClick(&ed, Qt::Key_Z, Qt::ControlModifier);   // undo the last typing
     QCoreApplication::processEvents();
     QVERIFY(!doc.markdown().contains('z'));
+}
+
+void TestSho::selectAllDeleteUndo()
+{
+    const QString md = "# Chương 1\n\nMưa rơi.\n\nĐoạn hai.\n";
+    for (int surface = 0; surface < 2; ++surface) {
+        ManuscriptDoc doc;
+        doc.load(md, BookStyle());
+        BookEditor book;
+        VerticalEditor vert;
+        QWidget *w = surface == 0 ? static_cast<QWidget *>(&book) : static_cast<QWidget *>(&vert);
+        book.setManuscript(&doc);
+        vert.setManuscript(&doc);
+        vert.applyStyle(BookStyle());
+        w->resize(600, 400);
+        w->show();
+        QVERIFY(QTest::qWaitForWindowExposed(w));
+        QTest::keyClick(w, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(w, Qt::Key_Backspace);
+        QCoreApplication::processEvents();
+        QTest::keyClick(w, Qt::Key_Z, Qt::ControlModifier);
+        QCoreApplication::processEvents();
+        QCOMPARE(doc.markdown(), md);
+    }
+}
+
+void TestSho::selectAllDeleteUndoInPane()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "W", "", &err);
+    QVERIFY(p);
+    const QString id = p->chaptersInOrder().first()->id;
+    p->writeChapter(id, "# Chương 1\n");
+    const QString md = "# Chương 1\n\nMua roi.\n\nDoan hai.\n";
+    EditorPane pane;
+    pane.resize(900, 600);
+    pane.setProject(p.get());
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+    pane.openChapter(id);
+    auto *book = pane.findChild<BookEditor *>();
+    QVERIFY(book);
+    book->setFocus();
+    QTextCursor end(book->document());
+    end.movePosition(QTextCursor::End);
+    book->setTextCursor(end);
+    QTest::keyClick(book, Qt::Key_Return);
+    QTest::keyClicks(book, "Mua roi.");
+    QTest::keyClick(book, Qt::Key_Return);
+    QTest::keyClicks(book, "Doan hai.");
+    QTest::qWait(1600);
+    pane.saveNow();
+    QCOMPARE(p->readChapter(id), md);
+    QTest::keyClick(book, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(book, Qt::Key_Backspace);
+    QTest::qWait(1600);   // let autosave and word counting run
+    QTest::keyClick(book, Qt::Key_Z, Qt::ControlModifier);
+    QTest::qWait(1600);
+    pane.saveNow();
+    QCOMPARE(p->readChapter(id), md);
 }
 
 void TestSho::wordCount()

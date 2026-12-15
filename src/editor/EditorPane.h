@@ -53,6 +53,7 @@ public:
 
 #ifndef NDEBUG
     void devShowToolbar() { showToolbar(true); }
+    void devHideToolbar() { showToolbar(false); }
     void devOpenAtmosphere() { emit soundPanelRequested(mapToGlobal(QPoint(width() - 40, height() - 440))); }
 #endif
 

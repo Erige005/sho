@@ -537,6 +537,11 @@ void MainWindow::devStep(const QString &step)
         m_editor->setBackground(arg.toInt());
     else if (step == "toolbar")
         m_editor->devShowToolbar();
+    else if (step == "unfocus") {
+        m_editor->setFocusMode(false);
+        m_sidebar->show();
+    } else if (step == "notoolbar")
+        m_editor->devHideToolbar();
     else if (step == "focuson")
         setFocusMode(true);
     else if (step == "esc") {
@@ -545,7 +550,19 @@ void MainWindow::devStep(const QString &step)
         QWidget *target = QApplication::focusWidget() ? QApplication::focusWidget() : this;
         QApplication::sendEvent(target, &press);
         QApplication::sendEvent(target, &release);
-    } else if (step == "state")
+    } else if (step.startsWith("key")) {
+        // key:selectall | key:backspace | key:undo, sent to the focused widget
+        const QString k = step.section(':', 1);
+        QWidget *target = QApplication::focusWidget() ? QApplication::focusWidget() : this;
+        const int key = k == "selectall" ? Qt::Key_A : k == "undo" ? Qt::Key_Z : Qt::Key_Backspace;
+        const Qt::KeyboardModifiers mods = k == "backspace" ? Qt::NoModifier : Qt::ControlModifier;
+        QKeyEvent press(QEvent::KeyPress, key, mods);
+        QKeyEvent release(QEvent::KeyRelease, key, mods);
+        QApplication::sendEvent(target, &press);
+        QApplication::sendEvent(target, &release);
+    } else if (step == "save")
+        m_editor->saveNow();
+    else if (step == "state")
         qInfo("state focus=%d fullscreen=%d sidebar=%d", m_focus, isFullScreen(), m_sidebar->isVisible());
     else if (step == "atmosphere")
         m_editor->devOpenAtmosphere();
