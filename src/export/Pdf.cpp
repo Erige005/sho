@@ -313,7 +313,9 @@ bool pdf(const Project &project, const QString &path, const Options &opt, QStrin
     writer.setPageSize(pageSizeFor(opt.pageSize));
     writer.setTitle(project.title());
     writer.setCreator(QStringLiteral("Sho"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
     writer.setAuthor(project.author());
+#endif
     if (project.style().vertical) {
         writer.setPageMargins(QMarginsF(16, 18, 16, 14), QPageLayout::Millimeter);
         if (!verticalPdf(project, chapters, writer, opt)) {
