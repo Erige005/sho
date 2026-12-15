@@ -94,6 +94,7 @@ MainWindow::MainWindow()
     connect(m_outline, &OutlinePane::chapterActivated, this, &MainWindow::openChapter);
     connect(m_editor, &EditorPane::chapterRetitled, this, [this] { m_sidebar->rebuild(); });
     connect(m_editor, &EditorPane::focusModeRequested, this, [this] { setFocusMode(!m_focus); });
+    connect(m_editor, &EditorPane::leaveFocusRequested, this, [this] { setFocusMode(false); });
     connect(m_editor, &EditorPane::soundPanelRequested, this, [this](const QPoint &at) {
         auto *panel = new AtmospherePanel(m_editor->background(), this);
         connect(panel, &AtmospherePanel::backgroundChosen, m_editor, &EditorPane::setBackground);
@@ -524,6 +525,10 @@ void MainWindow::devStep(const QString &step)
         m_editor->setBackground(arg.toInt());
     else if (step == "toolbar")
         m_editor->devShowToolbar();
+    else if (step == "focusbar")
+        m_editor->devShowFocusBar();
+    else if (step == "atmosphere")
+        m_editor->devOpenAtmosphere();
     else if (step == "capture")
         m_capture->open();
 }
