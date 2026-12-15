@@ -51,7 +51,9 @@ void Clipboard::paste(ManuscriptDoc *doc, QTextCursor &cursor, const QMimeData *
         cursor.removeSelectedText();
     const int from = cursor.position();
     md::insertBlocks(cursor, blocks);
-    if (doc)
+    if (doc) {
+        doc->markWritten(from, cursor.position());
         doc->typesetRange(from, cursor.position());
+    }
     cursor.endEditBlock();
 }

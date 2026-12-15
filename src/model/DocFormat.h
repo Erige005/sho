@@ -13,6 +13,9 @@ constexpr int KindProp = QTextFormat::UserProperty + 1;
 constexpr int RubyBaseProp = QTextFormat::UserProperty + 2;
 constexpr int RubyTextProp = QTextFormat::UserProperty + 3;
 constexpr int RubyObjectType = QTextFormat::UserObject + 1;
+// Writing day (Julian day) a character was typed on. Never saved to Markdown;
+// it only tells the daily count which words are new.
+constexpr int WrittenProp = QTextFormat::UserProperty + 20;
 
 inline int blockKind(const QTextBlock &b) { return b.blockFormat().intProperty(KindProp); }
 

@@ -33,6 +33,15 @@ public:
     void insertRuby(QTextCursor &cursor, const QString &base, const QString &ruby);
     void editRubyAt(int pos, const QString &base, const QString &ruby);
 
+    // Daily count: characters typed today carry wk::WrittenProp.
+    static int writingDay();
+    QTextCharFormat writtenToday() const;
+    void markWritten(int from, int to);                     // inside the caller's edit block
+    void restoreWrittenMarks(const QString &baselinePlain);  // after load, from the day's first text
+    int wordsWrittenToday() const;
+    void undo(QTextCursor *cursor) { m_doc->undo(cursor); }
+    void redo(QTextCursor *cursor) { m_doc->redo(cursor); }
+
     // Brings blocks touching [from, to] (and the next one) in line with their
     // kind. Call inside the caller's edit block so undo stays one step.
     void typesetRange(int from, int to);

@@ -4,6 +4,7 @@
 #include <QMap>
 #include <QObject>
 #include <QTimer>
+#include <QVector>
 
 namespace WordCount {
 // Latin-script words count once each; every CJK character counts as one,
@@ -12,9 +13,16 @@ int count(const QString &text);
 }
 
 namespace Progress {
+struct Token {
+    QString word;
+    int start = 0;
+    int end = 0;   // exclusive
+};
+// Words for Latin-script text, single characters for CJK; markup is skipped.
+QVector<Token> tokenize(const QString &text);
+// Indices of `after` that fall outside a longest common subsequence with `before`.
+QVector<int> unmatched(const QStringList &before, const QStringList &after);
 // Words (CJK: characters) present in `after` that `before` does not have.
-// Deleting words of `before` never lowers it; writing and then deleting
-// cancels out.
 int newWords(const QString &before, const QString &after);
 }
 

@@ -116,12 +116,18 @@ void BookEditor::resizeEvent(QResizeEvent *e)
 void BookEditor::cleanCharFormat()
 {
     const QTextCharFormat f = currentCharFormat();
-    if (!wk::isRubyFormat(f))
+    if (wk::isRubyFormat(f)) {
+        QTextCharFormat plain;
+        plain.setFontItalic(f.fontItalic());
+        plain.setFontWeight(f.fontWeight());
+        plain.setProperty(wk::WrittenProp, ManuscriptDoc::writingDay());
+        setCurrentCharFormat(plain);
         return;
-    QTextCharFormat plain;
-    plain.setFontItalic(f.fontItalic());
-    plain.setFontWeight(f.fontWeight());
-    setCurrentCharFormat(plain);
+    }
+    // What is typed next is written today. With a selection this would
+    // change the selected text, so that case is marked after the edit.
+    if (m_doc && !textCursor().hasSelection() && f.intProperty(wk::WrittenProp) != ManuscriptDoc::writingDay())
+        mergeCurrentCharFormat(m_doc->writtenToday());
 }
 
 void BookEditor::paintEvent(QPaintEvent *e)
@@ -161,6 +167,20 @@ void BookEditor::paintEvent(QPaintEvent *e)
 
 void BookEditor::keyPressEvent(QKeyEvent *e)
 {
+    // Typing over a selection: clear it first so the replacement carries the
+    // written-today mark, all in one undo step.
+    const bool typing = !e->text().isEmpty() && e->text().at(0).isPrint()
+        && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier));
+    if (m_doc && typing && textCursor().hasSelection()) {
+        QTextCursor c = textCursor();
+        c.beginEditBlock();
+        c.removeSelectedText();
+        QTextEdit::setTextCursor(c);
+        cleanCharFormat();
+        QTextEdit::keyPressEvent(e);
+        c.endEditBlock();
+        return;
+    }
     if (m_doc && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) {
         QTextCursor c = textCursor();
         c.beginEditBlock();
@@ -216,7 +236,18 @@ void BookEditor::insertFromMimeData(const QMimeData *source)
 
 void BookEditor::inputMethodEvent(QInputMethodEvent *e)
 {
-    QTextEdit::inputMethodEvent(e);
+    if (m_doc && !e->commitString().isEmpty() && textCursor().hasSelection()) {
+        QTextCursor c = textCursor();
+        c.beginEditBlock();
+        c.removeSelectedText();
+        QTextEdit::setTextCursor(c);
+        cleanCharFormat();
+        QTextEdit::inputMethodEvent(e);
+        c.endEditBlock();
+    } else {
+        cleanCharFormat();
+        QTextEdit::inputMethodEvent(e);
+    }
     if (e->preeditString() != m_preedit) {
         m_preedit = e->preeditString();
         emit preeditChanged();

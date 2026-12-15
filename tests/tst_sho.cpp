@@ -41,6 +41,7 @@ private slots:
     void headingLaidOutAfterUndo();
     void todayCountSurvivesUndo();
     void statusCountsComposingWord();
+    void retypedWordCountsAsNew();
     void wordCount();
     void dailyProgress();
     void projectLifecycle();
@@ -373,6 +374,31 @@ void TestSho::statusCountsComposingWord()
     auto *status = pane.findChild<QLabel *>("Status");
     QVERIFY(status);
     QVERIFY2(status->text().startsWith("5 WORDS"), qPrintable(status->text()));
+}
+
+void TestSho::retypedWordCountsAsNew()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "W", "", &err);
+    const QString id = p->chaptersInOrder().first()->id;
+    p->writeChapter(id, "# One Shot\n\nThỉnh thoảng tôi vẫn hay tự hỏi.\n");
+    EditorPane pane;
+    pane.resize(1000, 700);
+    pane.setProject(p.get());
+    pane.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&pane));
+    pane.openChapter(id);
+    auto *book = pane.findChild<BookEditor *>();
+    book->setFocus();
+    const int before = Stats::instance().today();
+    QTextCursor body(book->document());
+    body.setPosition(book->document()->findBlockByNumber(1).position());
+    body.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+    book->setTextCursor(body);
+    QTest::keyClicks(book, "Toi thich giet nguoi, okok");
+    QTest::qWait(900);
+    QCOMPARE(Stats::instance().today() - before, 5);
 }
 
 void TestSho::wordCount()

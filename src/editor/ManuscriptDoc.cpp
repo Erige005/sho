@@ -13,6 +13,8 @@
 #include <QTextFragment>
 #include <QTextFrame>
 
+#include <algorithm>
+
 ManuscriptDoc::ManuscriptDoc(QObject *parent)
     : QObject(parent)
     , m_doc(new QTextDocument(this))
@@ -343,6 +345,95 @@ void ManuscriptDoc::recount()
     emit wordsChanged(words, delta);
 }
 
+// ----------------------------------------------------------- daily count
+
+int ManuscriptDoc::writingDay()
+{
+    return int(Stats::writingDay().toJulianDay());
+}
+
+QTextCharFormat ManuscriptDoc::writtenToday() const
+{
+    QTextCharFormat f;
+    f.setProperty(wk::WrittenProp, writingDay());
+    return f;
+}
+
+void ManuscriptDoc::markWritten(int from, int to)
+{
+    const int day = writingDay();
+    from = qBound(0, from, m_doc->characterCount() - 1);
+    to = qBound(0, to, m_doc->characterCount() - 1);
+    if (to <= from)
+        return;
+    // Only touch fragments that lack the mark, so plain typing adds no
+    // format changes to the undo history.
+    QVector<QPair<int, int>> todo;
+    for (QTextBlock b = m_doc->findBlock(from); b.isValid() && b.position() < to; b = b.next()) {
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment f = it.fragment();
+            const int s = qMax(from, f.position()), e = qMin(to, f.position() + f.length());
+            if (e > s && f.charFormat().intProperty(wk::WrittenProp) != day)
+                todo.append({s, e});
+        }
+    }
+    const bool wasFixing = m_fixing;
+    m_fixing = true;
+    for (const auto &r : todo) {
+        QTextCursor c(m_doc);
+        c.setPosition(r.first);
+        c.setPosition(r.second, QTextCursor::KeepAnchor);
+        c.mergeCharFormat(writtenToday());
+    }
+    m_fixing = wasFixing;
+}
+
+void ManuscriptDoc::restoreWrittenMarks(const QString &baselinePlain)
+{
+    // After a restart the marks are gone (Markdown does not keep them):
+    // words not in the day's first text are taken as written today.
+    QStringList before, after;
+    for (const Progress::Token &t : Progress::tokenize(baselinePlain))
+        before << t.word;
+    const QString plain = m_doc->toPlainText();
+    const QVector<Progress::Token> toks = Progress::tokenize(plain);
+    for (const Progress::Token &t : toks)
+        after << t.word;
+    const QVector<int> fresh = Progress::unmatched(before, after);
+    if (fresh.isEmpty())
+        return;
+    m_fixing = true;
+    m_doc->setUndoRedoEnabled(false);
+    for (int i : fresh)
+        markWritten(toks[i].start, toks[i].end);
+    m_doc->setUndoRedoEnabled(true);
+    m_doc->setModified(false);
+    m_fixing = false;
+}
+
+int ManuscriptDoc::wordsWrittenToday() const
+{
+    const int day = writingDay();
+    QVector<bool> fresh(m_doc->characterCount(), false);
+    for (QTextBlock b = m_doc->begin(); b.isValid(); b = b.next()) {
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment f = it.fragment();
+            if (f.charFormat().intProperty(wk::WrittenProp) == day)
+                std::fill(fresh.begin() + f.position(), fresh.begin() + f.position() + f.length(), true);
+        }
+    }
+    int n = 0;
+    for (const Progress::Token &t : Progress::tokenize(m_doc->toPlainText())) {
+        for (int i = t.start; i < t.end; ++i) {
+            if (fresh.value(i)) {
+                ++n;
+                break;
+            }
+        }
+    }
+    return n;
+}
+
 // ------------------------------------------------------------- commands
 
 void ManuscriptDoc::setKind(QTextCursor &cursor, int kind)
@@ -376,7 +467,7 @@ void ManuscriptDoc::insertParagraphBreak(QTextCursor &cursor)
     if (kind != wk::Para && kind != wk::Quote && !cursor.hasSelection() && cursor.atBlockEnd()) {
         QTextBlockFormat para;
         para.setProperty(wk::KindProp, int(wk::Para));
-        QTextCharFormat plain;
+        QTextCharFormat plain = writtenToday();
         cursor.insertBlock(para, plain);
         cursor.setCharFormat(plain);
     } else {
@@ -387,6 +478,7 @@ void ManuscriptDoc::insertParagraphBreak(QTextCursor &cursor)
             plain.setFontWeight(cf.fontWeight());
             cf = plain;
         }
+        cf.setProperty(wk::WrittenProp, writingDay());
         cursor.insertBlock(cursor.blockFormat(), cf);
     }
     typesetRange(from, cursor.position());
@@ -409,7 +501,7 @@ void ManuscriptDoc::insertSceneBreak(QTextCursor &cursor)
     }
     const int from = cursor.block().position();
     cursor.insertText(wk::sceneBreakText(), QTextCharFormat());
-    cursor.insertBlock(para, QTextCharFormat());
+    cursor.insertBlock(para, writtenToday());
     typesetRange(from, cursor.position());
     cursor.endEditBlock();
 }
@@ -442,6 +534,7 @@ void ManuscriptDoc::insertRuby(QTextCursor &cursor, const QString &base, const Q
     plain.setFontItalic(cursor.charFormat().fontItalic());
     plain.setFontWeight(cursor.charFormat().fontWeight());
     cursor.setCharFormat(plain);
+    markWritten(cursor.position() - 1, cursor.position());
     typesetRange(cursor.block().position(), cursor.position());
     cursor.endEditBlock();
 }

@@ -476,6 +476,7 @@ void EditorPane::openChapter(const QString &id)
     const QString text = m_project->readChapter(id);
     m_doc->load(text, style);
     m_baseline = Stats::instance().baseline(progressKey(), progressText());
+    m_doc->restoreWrittenMarks(m_baseline);
     m_book->applyStyle(style);
     m_vert->applyStyle(style);
     useSurface(style.vertical);
@@ -516,8 +517,12 @@ void EditorPane::updateProgress()
         return;
     // Re-read the baseline: it changes when a new writing day begins.
     const QString text = progressText();
-    m_baseline = Stats::instance().baseline(progressKey(), text);
-    Stats::instance().setProgress(progressKey(), Progress::newWords(m_baseline, text));
+    const QString baseline = Stats::instance().baseline(progressKey(), text);
+    if (baseline != m_baseline) {
+        // A new writing day began while the chapter was open.
+        m_baseline = baseline;
+    }
+    Stats::instance().setProgress(progressKey(), m_doc->wordsWrittenToday());
 }
 
 void EditorPane::closeChapter()

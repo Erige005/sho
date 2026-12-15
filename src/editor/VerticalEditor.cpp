@@ -253,13 +253,20 @@ void VerticalEditor::moveColumn(int delta, bool select)
 
 void VerticalEditor::insertText(const QString &text)
 {
-    if (wk::isRubyFormat(m_cursor.charFormat())) {
+    m_cursor.beginEditBlock();
+    if (m_cursor.hasSelection())
+        m_cursor.removeSelectedText();
+    QTextCharFormat f = m_cursor.charFormat();
+    if (wk::isRubyFormat(f)) {
         QTextCharFormat plain;
-        plain.setFontItalic(m_cursor.charFormat().fontItalic());
-        plain.setFontWeight(m_cursor.charFormat().fontWeight());
-        m_cursor.setCharFormat(plain);
+        plain.setFontItalic(f.fontItalic());
+        plain.setFontWeight(f.fontWeight());
+        f = plain;
     }
+    f.setProperty(wk::WrittenProp, ManuscriptDoc::writingDay());
+    m_cursor.setCharFormat(f);
     m_cursor.insertText(text);
+    m_cursor.endEditBlock();
     afterEdit();
 }
 
@@ -270,8 +277,8 @@ void VerticalEditor::keyPressEvent(QKeyEvent *e)
     QTextDocument *doc = m_doc->document();
     const bool shift = e->modifiers() & Qt::ShiftModifier;
 
-    if (e == QKeySequence::Undo) { doc->undo(&m_cursor); afterEdit(); return; }
-    if (e == QKeySequence::Redo) { doc->redo(&m_cursor); afterEdit(); return; }
+    if (e == QKeySequence::Undo) { m_doc->undo(&m_cursor); afterEdit(); return; }
+    if (e == QKeySequence::Redo) { m_doc->redo(&m_cursor); afterEdit(); return; }
     if (e == QKeySequence::SelectAll) { m_cursor.select(QTextCursor::Document); afterMove(); return; }
     if (e == QKeySequence::Copy || e == QKeySequence::Cut) {
         if (m_cursor.hasSelection()) {
@@ -463,8 +470,11 @@ void VerticalEditor::inputMethodEvent(QInputMethodEvent *e)
             m_cursor.setPosition(p);
             m_cursor.setPosition(p + e->replacementLength(), QTextCursor::KeepAnchor);
         }
-        if (wk::isRubyFormat(m_cursor.charFormat()))
-            m_cursor.setCharFormat(QTextCharFormat());
+        if (m_cursor.hasSelection())
+            m_cursor.removeSelectedText();
+        QTextCharFormat f = wk::isRubyFormat(m_cursor.charFormat()) ? QTextCharFormat() : m_cursor.charFormat();
+        f.setProperty(wk::WrittenProp, ManuscriptDoc::writingDay());
+        m_cursor.setCharFormat(f);
         m_cursor.insertText(commit);
         m_cursor.endEditBlock();
     }

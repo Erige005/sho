@@ -12,6 +12,8 @@
 #include <QStandardPaths>
 #include <QStringList>
 
+#include <algorithm>
+
 int WordCount::count(const QString &text)
 {
     int n = 0;
@@ -36,40 +38,39 @@ int WordCount::count(const QString &text)
     return n;
 }
 
-namespace {
-
-// Words for Latin-script text, single characters for CJK; markup is skipped.
-QStringList tokens(const QString &text)
+QVector<Progress::Token> Progress::tokenize(const QString &text)
 {
-    QStringList out;
-    QString word;
-    auto flush = [&] {
-        if (!word.isEmpty())
-            out << word;
-        word.clear();
+    QVector<Token> out;
+    Token cur;
+    auto flush = [&](int at) {
+        if (!cur.word.isEmpty()) {
+            cur.end = at;
+            out << cur;
+        }
+        cur = Token();
     };
-    for (QChar c : text) {
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar c = text[i];
         const bool hangul = c.unicode() >= 0xAC00 && c.unicode() <= 0xD7AF;
         if (wk::isCjk(c) && !hangul && !c.isSpace() && !c.isPunct()) {
-            flush();
-            out << QString(c);
-        } else if (c.isLetterOrNumber() || (c.isMark() && !word.isEmpty())) {
-            word += c.toLower();
-        } else if ((c == '\'' || c == QChar(0x2019) || c == '-') && !word.isEmpty()) {
-            word += c;
+            flush(i);
+            out << Token{QString(c), i, i + 1};
+        } else if (c.isLetterOrNumber() || (c.isMark() && !cur.word.isEmpty())) {
+            if (cur.word.isEmpty())
+                cur.start = i;
+            cur.word += c.toLower();
+        } else if ((c == '\'' || c == QChar(0x2019) || c == '-') && !cur.word.isEmpty()) {
+            cur.word += c;
         } else {
-            flush();
+            flush(i);
         }
     }
-    flush();
+    flush(text.size());
     return out;
 }
 
-}
-
-int Progress::newWords(const QString &before, const QString &after)
+QVector<int> Progress::unmatched(const QStringList &a, const QStringList &b)
 {
-    const QStringList a = tokens(before), b = tokens(after);
     // Edits are local: strip what is shared at both ends first.
     int pre = 0;
     while (pre < a.size() && pre < b.size() && a[pre] == b[pre])
@@ -78,33 +79,58 @@ int Progress::newWords(const QString &before, const QString &after)
     while (suf < a.size() - pre && suf < b.size() - pre && a[a.size() - 1 - suf] == b[b.size() - 1 - suf])
         ++suf;
     const int n = a.size() - pre - suf, m = b.size() - pre - suf;
+    QVector<int> out;
     if (m <= 0)
-        return 0;
-    if (n <= 0)
-        return m;
-    if (qint64(n) * m <= 4000000) {
-        // New words = words of `after` outside the longest common subsequence.
-        QVector<int> prev(m + 1, 0), cur(m + 1, 0);
-        for (int i = 1; i <= n; ++i) {
+        return out;
+    if (n <= 0) {
+        for (int j = 0; j < m; ++j)
+            out << pre + j;
+        return out;
+    }
+    if (qint64(n + 1) * (m + 1) <= 4000000) {
+        // Longest common subsequence, then walk back to find what is new.
+        QVector<int> dp((n + 1) * (m + 1), 0);
+        auto at = [&](int i, int j) -> int & { return dp[i * (m + 1) + j]; };
+        for (int i = 1; i <= n; ++i)
             for (int j = 1; j <= m; ++j)
-                cur[j] = a[pre + i - 1] == b[pre + j - 1] ? prev[j - 1] + 1 : qMax(prev[j], cur[j - 1]);
-            std::swap(prev, cur);
+                at(i, j) = a[pre + i - 1] == b[pre + j - 1] ? at(i - 1, j - 1) + 1 : qMax(at(i - 1, j), at(i, j - 1));
+        int i = n, j = m;
+        while (j > 0) {
+            if (i > 0 && a[pre + i - 1] == b[pre + j - 1]) {
+                --i;
+                --j;
+            } else if (i > 0 && at(i - 1, j) >= at(i, j - 1)) {
+                --i;
+            } else {
+                out << pre + j - 1;
+                --j;
+            }
         }
-        return m - prev[m];
+        std::reverse(out.begin(), out.end());
+        return out;
     }
     // Very large rewrites: compare word counts instead of order.
     QHash<QString, int> have;
     for (int i = pre; i < a.size() - suf; ++i)
         ++have[a[i]];
-    int added = 0;
     for (int j = pre; j < b.size() - suf; ++j) {
         int &h = have[b[j]];
         if (h > 0)
             --h;
         else
-            ++added;
+            out << j;
     }
-    return added;
+    return out;
+}
+
+int Progress::newWords(const QString &before, const QString &after)
+{
+    QStringList a, b;
+    for (const Token &t : tokenize(before))
+        a << t.word;
+    for (const Token &t : tokenize(after))
+        b << t.word;
+    return unmatched(a, b).size();
 }
 
 QDate Stats::writingDay()
