@@ -216,7 +216,9 @@ void EditorPane::buildToolbar()
     m_fontBox->setFocusPolicy(Qt::NoFocus);
     m_fontBox->addItems(Fonts::allFamilies());
     m_fontBox->setMaxVisibleItems(18);
-    m_fontBox->setMinimumWidth(160);
+    // Size by a typical name, not by the longest family installed.
+    m_fontBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_fontBox->setMinimumContentsLength(14);
     m_fontBox->setToolTip(QStringLiteral("Typeface"));
     connect(m_fontBox, &QComboBox::textActivated, this, [this](const QString &family) {
         if (!m_project)
@@ -293,7 +295,7 @@ void EditorPane::buildToolbar()
     auto *focus = textButton(QStringLiteral("Focus"), QStringLiteral("Focus mode  ⌘⇧F"), m_toolbar);
     connect(focus, &QToolButton::clicked, this, &EditorPane::focusModeRequested);
     row->addWidget(focus);
-    m_optionalTools = {sound, focus, m_justify, m_fontBox};
+    m_optionalTools = {m_justify, m_fontBox, focus, sound};
 }
 
 void EditorPane::showToolbar(bool show)
