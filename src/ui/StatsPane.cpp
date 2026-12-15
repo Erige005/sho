@@ -22,7 +22,7 @@ constexpr int kGap = 3;
 
 QDate gridStart()
 {
-    const QDate today = QDate::currentDate();
+    const QDate today = Stats::writingDay();
     // Columns are weeks starting on Monday; the last column holds today.
     return today.addDays(-(today.dayOfWeek() - 1) - (kWeeks - 1) * 7);
 }
@@ -52,7 +52,7 @@ void Heatmap::paintEvent(QPaintEvent *)
     const Palette &pal = Theme::pal();
     const Stats &st = Stats::instance();
     const QDate start = gridStart();
-    const QDate today = QDate::currentDate();
+    const QDate today = Stats::writingDay();
     const int goal = qMax(1, st.goal());
 
     QFont f(Theme::uiMono());

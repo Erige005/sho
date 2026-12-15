@@ -136,8 +136,8 @@ EditorPane::EditorPane(QWidget *parent)
     connect(&m_saveTimer, &QTimer::timeout, this, &EditorPane::saveNow);
     connect(m_doc, &ManuscriptDoc::edited, this, &EditorPane::scheduleSave);
     connect(m_doc, &ManuscriptDoc::wordsChanged, this, [this](int, int delta) {
-        if (delta > 0)
-            Stats::instance().addWords(delta);
+        if (delta != 0)
+            updateProgress();
         updateStatus();
     });
     connect(&Stats::instance(), &Stats::changed, this, &EditorPane::updateStatus);
@@ -467,7 +467,9 @@ void EditorPane::openChapter(const QString &id)
     saveNow();
     m_chapterId = id;
     const BookStyle style = m_project->style();
-    m_doc->load(m_project->readChapter(id), style);
+    const QString text = m_project->readChapter(id);
+    m_doc->load(text, style);
+    m_baseline = Stats::instance().baseline(progressKey(), m_doc->markdown());
     m_book->applyStyle(style);
     m_vert->applyStyle(style);
     useSurface(style.vertical);
@@ -486,6 +488,21 @@ void EditorPane::openChapter(const QString &id)
     update();
     updateStatus();
     focusEditor();
+}
+
+QString EditorPane::progressKey() const
+{
+    return m_project->dir() + "#" + m_chapterId;
+}
+
+void EditorPane::updateProgress()
+{
+    if (!m_project || m_chapterId.isEmpty())
+        return;
+    // Re-read the baseline: it changes when a new writing day begins.
+    const QString text = m_doc->markdown();
+    m_baseline = Stats::instance().baseline(progressKey(), text);
+    Stats::instance().setProgress(progressKey(), Progress::newWords(m_baseline, text));
 }
 
 void EditorPane::closeChapter()

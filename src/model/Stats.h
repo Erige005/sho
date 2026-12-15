@@ -11,14 +11,28 @@ namespace WordCount {
 int count(const QString &text);
 }
 
-// Words written per day across every work. Only additions count, so
-// rewriting a paragraph does not punish the day's total.
+namespace Progress {
+// Words (CJK: characters) present in `after` that `before` does not have.
+// Deleting words of `before` never lowers it; writing and then deleting
+// cancels out.
+int newWords(const QString &before, const QString &after);
+}
+
+// Words written per writing day across every work. A day runs from 6 am to
+// 6 am. It counts what was written that day and is still there; cutting
+// older text does not lower it, and once the day is over it stays fixed.
 class Stats : public QObject {
     Q_OBJECT
 public:
     static Stats &instance();
+    static QDate writingDay();   // the date of (now - 6 h)
 
-    void addWords(int words);
+    // Text of a chapter as it stood when the writing day began; recorded the
+    // first time it is asked for in that day.
+    QString baseline(const QString &key, const QString &current);
+    // Today's new words for one chapter (keys are per project and chapter).
+    void setProgress(const QString &key, int words);
+
     int today() const;
     int on(const QDate &d) const { return m_days.value(d, 0); }
     int goal() const { return m_goal; }
@@ -38,7 +52,12 @@ private:
     void load();
     QString path() const;
 
+    void rollOver();
+    QString baselineDir() const;
+
     QMap<QDate, int> m_days;
+    QDate m_partsDay;                 // writing day the parts below belong to
+    QMap<QString, int> m_parts;       // chapter key -> new words today
     int m_goal = 500;
     QTimer m_saveTimer;
 };

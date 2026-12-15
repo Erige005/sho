@@ -31,6 +31,7 @@ private slots:
     void verticalWrapsAndHangs();
     void verticalEditorTyping();
     void wordCount();
+    void dailyProgress();
     void projectLifecycle();
     void notesRoundTrip();
     void exportsAreWellFormed();
@@ -189,6 +190,21 @@ void TestWriink::wordCount()
     QCOMPARE(WordCount::count("The rain, it's falling."), 4);
     QCOMPARE(WordCount::count("Mưa rơi trên phố cổ"), 5);
     QCOMPARE(WordCount::count("雨が降る。"), 4);
+}
+
+void TestWriink::dailyProgress()
+{
+    const QString start = "Old words stay here.";
+    // Writing counts.
+    QCOMPARE(Progress::newWords(start, "Old words stay here. Three new words."), 3);
+    // Writing and then deleting cancels out.
+    QCOMPARE(Progress::newWords(start, start), 0);
+    // Cutting older text does not lower the day.
+    QCOMPARE(Progress::newWords(start, "Old here. Two more."), 2);
+    // Rewriting in the middle counts only what is new.
+    QCOMPARE(Progress::newWords(start, "Old words, rain, stay here."), 1);
+    // CJK counts per character.
+    QCOMPARE(Progress::newWords("雨が", "雨が降る"), 2);
 }
 
 void TestWriink::projectLifecycle()
