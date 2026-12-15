@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Wriink
+Comment=A quiet room for writing novels
+Exec=Wriink %f
+Icon=wriink
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=novel;writing;manuscript;fiction;

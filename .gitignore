@@ -1,0 +1,8 @@
+build/
+build-*/
+compile_commands.json
+.cache/
+.DS_Store
+*.user
+CLAUDE.md
+.claude/

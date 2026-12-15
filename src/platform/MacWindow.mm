@@ -1,0 +1,42 @@
+#include "platform/Platform.h"
+
+#include <QColor>
+#include <QWidget>
+
+#import <AppKit/AppKit.h>
+
+static NSWindow *nativeWindow(QWidget *window)
+{
+    NSView *view = reinterpret_cast<NSView *>(window->winId());
+    return view.window;
+}
+
+void Platform::styleWindow(QWidget *window)
+{
+    NSWindow *w = nativeWindow(window);
+    if (!w)
+        return;
+    w.titlebarAppearsTransparent = YES;
+    w.titleVisibility = NSWindowTitleHidden;
+}
+
+void Platform::setWindowColor(QWidget *window, const QColor &color, bool dark)
+{
+    NSWindow *w = nativeWindow(window);
+    if (!w)
+        return;
+    // The transparent title bar shows the window colour: make it the paper.
+    w.backgroundColor = [NSColor colorWithSRGBRed:color.redF() green:color.greenF() blue:color.blueF() alpha:1.0];
+    w.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+}
+
+int Platform::titleBarInset()
+{
+    return 0;
+}
+
+long long Platform::windowNumber(QWidget *window)
+{
+    NSWindow *w = nativeWindow(window);
+    return w ? w.windowNumber : 0;
+}
