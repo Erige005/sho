@@ -1,11 +1,8 @@
 cask "sho" do
-  arch arm: "arm64", intel: "x86_64"
-
   version "@VERSION@"
-  sha256 arm:   "@SHA_ARM@",
-         intel: "@SHA_INTEL@"
+  sha256 "@SHA@"
 
-  url "https://github.com/@REPO@/releases/download/v#{version}/Sho-mac-#{arch}.dmg"
+  url "https://github.com/@REPO@/releases/download/v#{version}/Sho-mac-universal.dmg"
   name "Sho"
   desc "Quiet, monochrome room for writing novels"
   homepage "https://github.com/@REPO@"

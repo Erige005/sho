@@ -14,15 +14,9 @@ env:
 
 jobs:
   macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
-    runs-on: ${{ matrix.runner }}
+    # One universal build (Apple Silicon + Intel) on the Intel runner;
+    # arm64 runners are often out of capacity.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
@@ -32,8 +26,10 @@ jobs:
           cache: true
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+                -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
           cmake --build build
+          lipo -info build/Sho.app/Contents/MacOS/Sho
       - name: Test
         run: ctest --test-dir build --output-on-failure
       - name: Package
@@ -41,11 +37,11 @@ jobs:
           macdeployqt build/Sho.app
           codesign --force --deep --sign - build/Sho.app
           mkdir dmg && cp -R build/Sho.app dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname Sho -srcfolder dmg -ov -format UDZO "Sho-mac-${{ matrix.arch }}.dmg"
+          hdiutil create -volname Sho -srcfolder dmg -ov -format UDZO "Sho-mac-universal.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-${{ matrix.arch }}
-          path: Sho-mac-${{ matrix.arch }}.dmg
+          name: mac
+          path: Sho-mac-universal.dmg
 
   windows:
     runs-on: windows-latest
@@ -140,11 +136,10 @@ jobs:
         if: env.TAP_TOKEN != ''
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          ARM=$(sha256sum dist/Sho-mac-arm64.dmg | cut -d' ' -f1)
-          INTEL=$(sha256sum dist/Sho-mac-x86_64.dmg | cut -d' ' -f1)
+          SHA=$(sha256sum dist/Sho-mac-universal.dmg | cut -d' ' -f1)
           git clone "https://x-access-token:${TAP_TOKEN}@github.com/${{ github.repository_owner }}/homebrew-tap.git" tap
           mkdir -p tap/Casks
-          sed -e "s/@VERSION@/${VERSION}/" -e "s/@SHA_ARM@/${ARM}/" -e "s/@SHA_INTEL@/${INTEL}/" \
+          sed -e "s/@VERSION@/${VERSION}/" -e "s/@SHA@/${SHA}/" \
               -e "s#@REPO@#${{ github.repository }}#" packaging/homebrew/sho.rb.in > tap/Casks/sho.rb
           cd tap
           git config user.name "github-actions"
