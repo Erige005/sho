@@ -42,6 +42,10 @@ signals:
     void wallRequested();
     void statsRequested();
     void exportRequested();
+    void homeRequested();   // the work's title was clicked
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *e) override;
 
 private:
     void rebuildTree();

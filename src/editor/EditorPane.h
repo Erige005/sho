@@ -84,6 +84,7 @@ private:
     QString progressKey() const;
     QString progressText() const;
     QString m_baseline;   // chapter text at the start of the writing day
+    QString m_lastText;   // page text at the previous count, for a day that starts mid-session
 
     Project *m_project = nullptr;
     ManuscriptDoc *m_doc = nullptr;

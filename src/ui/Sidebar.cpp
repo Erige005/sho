@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QToolButton>
@@ -83,9 +84,22 @@ Sidebar::Sidebar(QWidget *parent)
     lay->setContentsMargins(20, Platform::titleBarInset() + 18, 14, 16);
     lay->setSpacing(4);
 
+    auto *home = new QPushButton(QStringLiteral("‹  ALL WORKS"), this);
+    home->setProperty("flat", true);
+    home->setFocusPolicy(Qt::NoFocus);
+    home->setCursor(Qt::PointingHandCursor);
+    home->setToolTip(QStringLiteral("Close this work  ⌘⇧W"));
+    home->setStyleSheet(QStringLiteral("text-align: left; padding: 0 0 10px 0; font-size: 10px;"));
+    connect(home, &QPushButton::clicked, this, &Sidebar::homeRequested);
+    lay->addWidget(home, 0, Qt::AlignLeft);
+
     m_title = new QLabel(this);
     m_title->setWordWrap(true);
     m_title->setStyleSheet(QStringLiteral("font-size: 22px; font-style: italic;"));
+    // The title leads back to the list of works.
+    m_title->setCursor(Qt::PointingHandCursor);
+    m_title->setToolTip(QStringLiteral("Back to all works  ⌘⇧W"));
+    m_title->installEventFilter(this);
     lay->addWidget(m_title);
     m_author = new QLabel(this);
     m_author->setProperty("role", "hint");
@@ -177,6 +191,16 @@ Sidebar::Sidebar(QWidget *parent)
     link(QStringLiteral("Export"), &Sidebar::exportRequested);
     links->addStretch(1);
     lay->addLayout(links);
+}
+
+bool Sidebar::eventFilter(QObject *obj, QEvent *e)
+{
+    if (obj == m_title && e->type() == QEvent::MouseButtonRelease
+        && static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton && m_title->rect().contains(static_cast<QMouseEvent *>(e)->position().toPoint())) {
+        emit homeRequested();
+        return true;
+    }
+    return QWidget::eventFilter(obj, e);
 }
 
 QWidget *Sidebar::sectionHeader(const QString &title, const std::function<void()> &onAdd)

@@ -1,6 +1,7 @@
 #include "editor/ManuscriptDoc.h"
 #include "editor/BookEditor.h"
 #include "editor/EditorPane.h"
+#include "ui/MainWindow.h"
 #include "editor/VerticalEditor.h"
 #include "editor/VerticalLayout.h"
 #include "export/Exporter.h"
@@ -13,6 +14,8 @@
 #include <QFile>
 #include <QInputMethodEvent>
 #include <QLabel>
+#include <QPushButton>
+#include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextBlock>
@@ -42,6 +45,7 @@ private slots:
     void todayCountSurvivesUndo();
     void statusCountsComposingWord();
     void retypedWordCountsAsNew();
+    void titleReturnsToStart();
     void wordCount();
     void dailyProgress();
     void projectLifecycle();
@@ -399,6 +403,36 @@ void TestSho::retypedWordCountsAsNew()
     QTest::keyClicks(book, "Toi thich giet nguoi, okok");
     QTest::qWait(900);
     QCOMPARE(Stats::instance().today() - before, 5);
+}
+
+void TestSho::titleReturnsToStart()
+{
+    QTemporaryDir tmp;
+    QString err;
+    auto p = Project::create(tmp.path() + "/W", "Home Test", "", &err);
+    p.reset();
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openProject(tmp.path() + "/W"));
+    auto *stack = w.findChild<QStackedWidget *>();
+    QVERIFY(stack->currentWidget()->objectName() == "Workspace");
+    QLabel *title = nullptr;
+    for (QLabel *l : w.findChildren<QLabel *>())
+        if (l->text() == "Home Test")
+            title = l;
+    QVERIFY(title);
+    QTest::mouseClick(title, Qt::LeftButton);
+    QCOMPARE(stack->currentWidget()->objectName(), QString("StartScreen"));
+    // The visible link does the same.
+    QVERIFY(w.openProject(tmp.path() + "/W"));
+    QPushButton *home = nullptr;
+    for (QPushButton *b : w.findChildren<QPushButton *>())
+        if (b->text().contains("ALL WORKS"))
+            home = b;
+    QVERIFY(home);
+    QTest::mouseClick(home, Qt::LeftButton);
+    QCOMPARE(stack->currentWidget()->objectName(), QString("StartScreen"));
 }
 
 void TestSho::wordCount()

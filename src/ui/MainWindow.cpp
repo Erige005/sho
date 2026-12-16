@@ -86,6 +86,7 @@ MainWindow::MainWindow()
     connect(m_sidebar, &Sidebar::outlineRequested, this, [this] { showView(Outline); });
     connect(m_sidebar, &Sidebar::wallRequested, this, [this] { showView(Wall); });
     connect(m_sidebar, &Sidebar::statsRequested, this, [this] { showView(Stats); });
+    connect(m_sidebar, &Sidebar::homeRequested, this, &MainWindow::closeProject);
     connect(m_sidebar, &Sidebar::exportRequested, this, [this] {
         if (!m_project)
             return;
